@@ -10,8 +10,8 @@ module.exports = {
     },
     extend: {
       animation: {
-        start_absolute: 'startAbsolute 500ms forwards',
-        end_absolute: 'endAbsolute 1s forwards',
+        start_absolute: 'startAbsolute 300ms forwards',
+        end_absolute: 'endAbsolute 300ms forwards',
         wiggle: 'wiggle 250ms forwards 3',
       },
 

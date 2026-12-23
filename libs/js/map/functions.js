@@ -178,7 +178,7 @@ async function applyCountryLayers() {
 
 async function updateChosenCountryState(iso_a2) {
   if (chosenCountryISO) {
-    map.setFeatureState(
+    setFeatureStateSafe(
       {
         source: 'country-borders',
         sourceLayer: 'country_bordersgeo',
@@ -189,8 +189,8 @@ async function updateChosenCountryState(iso_a2) {
   }
 
   if (!iso_a2) {
-    map.setLayoutProperty('hovered-country-fill', 'visibility', 'visible');
-    map.setLayoutProperty('hovered-country-line', 'visibility', 'visible');
+    setLayerVisibility('hovered-country-fill', 'visible');
+    setLayerVisibility('hovered-country-line', 'visible');
 
     changeExitButton(true);
 
@@ -206,8 +206,8 @@ async function updateChosenCountryState(iso_a2) {
     chosenCountryISO = null;
     return;
   } else {
-    map.setLayoutProperty('hovered-country-fill', 'visibility', 'none');
-    map.setLayoutProperty('hovered-country-line', 'visibility', 'none');
+    setLayerVisibility('hovered-country-fill', 'none');
+    setLayerVisibility('hovered-country-line', 'none');
 
     if (map.getSource('markers-source')) {
       map.getSource('markers-source').setData({
@@ -234,7 +234,7 @@ async function updateChosenCountryState(iso_a2) {
 
     changeExitButton(false, 'Exit country information');
 
-    map.setFeatureState(
+    setFeatureStateSafe(
       {
         source: 'country-borders',
         sourceLayer: 'country_bordersgeo',
@@ -248,8 +248,15 @@ async function updateChosenCountryState(iso_a2) {
 }
 
 let timeout;
+let currentMapPaddingLeft = 80;
 
 function applyHistoryHtml(enabled) {
+  const topPanel = document.getElementById('top-panel');
+  if (topPanel) {
+    topPanel.dataset.layout = enabled ? 'history' : 'normal';
+    updateTopPanelPadding();
+  }
+
   const disabledDuringHistoryMode = enabled ? 'true' : 'false';
   const enabledDuringHistoryMode = enabled ? 'false' : 'true';
 
@@ -258,6 +265,10 @@ function applyHistoryHtml(enabled) {
     $('#day-slider-container-sm').attr('aria-disabled') === 'false';
 
   if (enabled) {
+    $('#top-panel')
+      .removeClass('grid-cols-3')
+      .addClass('grid-cols-[150px_1fr_auto]');
+
     $('#history-container, #country-select-button').addClass(
       'animate-start_absolute'
     );
@@ -283,6 +294,10 @@ function applyHistoryHtml(enabled) {
       300
     );
   } else {
+    $('#top-panel')
+      .removeClass('grid-cols-[150px_1fr_auto]')
+      .addClass('grid-cols-3');
+
     $('#search-container-inside')
       .removeClass('outline-3')
       .addClass('outline-0');
@@ -319,8 +334,6 @@ function applyHistoryHtml(enabled) {
     if (isDaySliderEnabled) {
       $('#day-slider-container-lg').attr('aria-disabled', 'true');
       $('#day-slider-container-sm').attr('aria-disabled', 'true');
-      $('#history-container').removeClass('h-20');
-      $('#history-container').addClass('h-10');
     }
   }
 
@@ -377,11 +390,11 @@ function addPoiSourceAndLayer(pois, layerId, overridePause = false) {
   const haloWidth = currentBaseLayer === 'Dark' ? 1 : 2.5;
 
   if (layerId === 'default-pois' && map.getLayer('chosen-pois')) {
-    map.setLayoutProperty('chosen-pois', 'visibility', 'none');
-    map.setLayoutProperty('default-pois', 'visibility', 'visible');
+    setLayerVisibility('chosen-pois', 'none');
+    setLayerVisibility('default-pois', 'visible');
 
-    map.setLayoutProperty('hovered-country-fill', 'visibility', 'visible');
-    map.setLayoutProperty('chosen-country-fill', 'visibility', 'visible');
+    setLayerVisibility('hovered-country-fill', 'visible');
+    setLayerVisibility('chosen-country-fill', 'visible');
 
     selectedPoi = null;
     pausingTimer = setTimeout(() => pausingPoiSearch(false), 750);
@@ -393,8 +406,8 @@ function addPoiSourceAndLayer(pois, layerId, overridePause = false) {
   }
 
   if (layerId === 'chosen-pois' && map.getLayer('default-pois')) {
-    map.setLayoutProperty('default-pois', 'visibility', 'none');
-    map.setLayoutProperty('chosen-pois', 'visibility', 'visible');
+    setLayerVisibility('default-pois', 'none');
+    setLayerVisibility('chosen-pois', 'visible');
 
     if (chosenCountryISO) {
       map.setFeatureState(
@@ -440,8 +453,8 @@ function addPoiSourceAndLayer(pois, layerId, overridePause = false) {
       expandSidebar(true);
     }
 
-    map.setLayoutProperty('hovered-country-fill', 'visibility', 'none');
-    map.setLayoutProperty('chosen-country-fill', 'visibility', 'none');
+    setLayerVisibility('hovered-country-fill', 'none');
+    setLayerVisibility('chosen-country-fill', 'none');
 
     changeExitButton(false, 'Exit selected points of interest');
   }
@@ -517,16 +530,82 @@ function changePanelSpinners(enabled) {
   }
 }
 
+function setLayerVisibility(layerId, visibility) {
+  if (!map || typeof map.getLayer !== 'function') return;
+
+  try {
+    if (!map.getLayer(layerId)) return;
+    map.setLayoutProperty(layerId, 'visibility', visibility);
+  } catch (err) {
+    if (!/Style is not done loading/i.test(String(err))) {
+      console.error(`Unable to set visibility for layer ${layerId}:`, err);
+    }
+  }
+}
+
+function setFeatureStateSafe(options, state) {
+  if (!map || typeof map.getSource !== 'function') return;
+
+  try {
+    if (!map.getSource(options.source)) return;
+    map.setFeatureState(options, state);
+  } catch (err) {
+    if (!/Style is not done loading/i.test(String(err))) {
+      console.error('Unable to update feature state:', err);
+    }
+  }
+}
+
+function setMapStyleAndWait(style, options = {}) {
+  return new Promise((resolve) => {
+    let settled = false;
+    let timeoutId;
+
+    const finish = (loaded) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeoutId);
+      map.off('style.load', onLoad);
+      resolve(loaded);
+    };
+
+    const onLoad = () => finish(true);
+
+    map.once('style.load', onLoad);
+    timeoutId = setTimeout(() => finish(false), 20000);
+
+    try {
+      map.setStyle(style, options);
+    } catch (err) {
+      console.error('Unable to apply map style:', err);
+      finish(false);
+    }
+  });
+}
+
+function updateTopPanelPadding() {
+  const topPanel = document.getElementById('top-panel');
+  if (!topPanel) return;
+
+  const isHistoryLayout = topPanel.dataset.layout === 'history';
+  topPanel.style.paddingLeft = isHistoryLayout
+    ? '0px'
+    : `${currentMapPaddingLeft}px`;
+}
+
 function setMapPaddingLeft(left) {
   const paddingLeft = typeof left === 'number' ? left : parseInt(left, 10) || 0;
+  currentMapPaddingLeft = paddingLeft;
 
   if (typeof map !== 'undefined' && map) {
     map.setPadding({ left: paddingLeft });
   }
 
-  const topPanel = document.getElementById('top-panel');
-  if (topPanel) {
-    topPanel.style.paddingLeft = `${paddingLeft}px`;
+  updateTopPanelPadding();
+
+  const messageBg = document.getElementById('message-bg');
+  if (messageBg) {
+    messageBg.style.paddingLeft = `${paddingLeft}px`;
   }
 }
 
@@ -1030,10 +1109,6 @@ async function changeYearAndMapEvent(event) {
     await createChosenEventPopup();
 
     if (window.innerWidth >= 640) {
-      $('#history-container').removeClass('h-20');
-      $('#history-container').removeClass('h-10');
-      $('#history-container').addClass('h-30');
-
       $('#history-year').attr('aria-disabled', 'false');
       $('#history-year').removeClass('animate-end_absolute');
     }
@@ -1493,8 +1568,6 @@ async function returnToDefaultHistoryMap() {
       $('#history-year').addClass('animate-end_absolute');
 
       if (isDaySliderEnabled) {
-        $('#history-container').removeClass('h-30');
-        $('#history-container').addClass('h-20');
       }
 
       selectedHistoricalEvent = null;
@@ -1510,10 +1583,10 @@ async function returnToDefaultHistoryMap() {
 
   clearSidebarContent();
 
-  map.setLayoutProperty('hovered-country-fill', 'visibility', 'visible');
-  map.setLayoutProperty('hovered-country-line', 'visibility', 'visible');
-  map.setLayoutProperty('chosen-country-fill', 'visibility', 'visible');
-  map.setLayoutProperty('chosen-country-line', 'visibility', 'visible');
+  setLayerVisibility('hovered-country-fill', 'visible');
+  setLayerVisibility('hovered-country-line', 'visible');
+  setLayerVisibility('chosen-country-fill', 'visible');
+  setLayerVisibility('chosen-country-line', 'visible');
 }
 
 async function getHistoryOfCountry(country) {

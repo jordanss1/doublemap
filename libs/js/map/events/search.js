@@ -448,7 +448,7 @@ async function markAndPanToSearchResult(selectedResult) {
 
     currentMarker = selectedResult;
 
-    map.setLayoutProperty('modern-markers-layer', 'visibility', 'visible');
+    setLayerVisibility('modern-markers-layer', 'visible');
 
     changeExitButton(false, 'Exit chosen result');
 
