@@ -1,5 +1,64 @@
 <?php
 
+
+    function getClientIp () {
+        $forwarded = $_SERVER['HTTP_X_FORWARDED_FOR'] ?? null;
+
+        if (is_string($forwarded) && trim($forwarded) !== '') {
+            $parts = array_values(array_filter(array_map('trim', explode(',', $forwarded))));
+            if (count($parts)) {
+                return $parts[count($parts) - 1];
+            }
+        }
+
+        return $_SERVER['REMOTE_ADDR'] ?? 'unknown';
+    }
+
+    function enforceRateLimit (string $name, int $maxRequests, int $windowSeconds) {
+        $ip = preg_replace('/[^a-zA-Z0-9:._-]/', '_', getClientIp());
+        $key = preg_replace('/[^a-zA-Z0-9._-]/', '_', $name) . '_' . $ip;
+        $file = sys_get_temp_dir() . '/doublemap_rate_' . sha1($key) . '.json';
+
+        $fp = @fopen($file, 'c+');
+        if (!$fp) {
+            return;
+        }
+
+        if (!flock($fp, LOCK_EX)) {
+            fclose($fp);
+            return;
+        }
+
+        $contents = stream_get_contents($fp);
+        $timestamps = json_decode($contents ?: '[]', true);
+        if (!is_array($timestamps)) {
+            $timestamps = [];
+        }
+
+        $now = time();
+        $timestamps = array_values(array_filter($timestamps, function ($timestamp) use ($now, $windowSeconds) {
+            return is_int($timestamp) && $timestamp > ($now - $windowSeconds);
+        }));
+
+        if (count($timestamps) >= $maxRequests) {
+            flock($fp, LOCK_UN);
+            fclose($fp);
+            http_response_code(429);
+            header('Retry-After: ' . $windowSeconds);
+            header('Content-Type: application/json');
+            echo json_encode(['error' => 'Rate limit exceeded', 'details' => 'Too many requests, please try again later']);
+            exit;
+        }
+
+        $timestamps[] = $now;
+        ftruncate($fp, 0);
+        rewind($fp);
+        fwrite($fp, json_encode($timestamps));
+        fflush($fp);
+        flock($fp, LOCK_UN);
+        fclose($fp);
+    }
+
     function stmtErrorCheck ($stmt, $db, $endOnError = true) {
         if (!$stmt) {
             if (!$endOnError) return false;
@@ -106,13 +165,14 @@
             }
 
             return $response;
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             $parsedUrl = parse_url($url);
-            $errorResponse = ["error" => $e->getMessage(), "details" => "Error making request to {$parsedUrl['host']} API"];
+            $host = $parsedUrl['host'] ?? 'upstream';
+            $errorResponse = ["error" => $e->getMessage(), "details" => "Error making request to {$host} API"];
 
             if ($endOnError) {
                 http_response_code(500);
-                echo json_encode([$errorResponse, $url]);
+                echo json_encode($errorResponse);
                 exit;
             }
 

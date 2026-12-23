@@ -602,7 +602,7 @@ function addPoisToSidebar(initial = true) {
         return {
           html: /*html*/ `<div
             id="poi-content-item"
-            data-poi-id="${properties.id}"
+            data-poi-id="${escapeHtml(properties.id)}"
             aria-hidden="true"
             aria-disabled=${initial ? 'true' : 'false'}
             class="bg-black/70 p-4 aria-disabled:scale-75 aria-disabled:opacity-0 scale-100 opacity-100 mb-4 w-full  rounded-md flex group transition-all duration-300  ease-in flex-col gap-2  even:border odd:border-2 odd:border-purple-500 even:border-white-50 odd:bg-black/50"
@@ -668,7 +668,11 @@ function changeSelectedSidebarItem(enabled, type, item) {
   $('#content-container').animate({ scrollTop: 0 }, 500);
 
   const alreadyExists =
-    $('#content-chosen').find(`[data-poi-id="${id}"]`).length > 0;
+    $('#content-chosen')
+      .find('[data-poi-id]')
+      .filter(function () {
+        return $(this).attr('data-poi-id') === String(id);
+      }).length > 0;
 
   if (enabled && !alreadyExists) {
     $('#content-chosen').empty();
@@ -679,7 +683,7 @@ function changeSelectedSidebarItem(enabled, type, item) {
 
       $('#content-chosen').append(/*html*/ `<div
             id="poi-chosen"
-            data-poi-id="${id}"
+            data-poi-id="${escapeHtml(id)}"
             aria-hidden="true"
             aria-disabled="true"
             class="bg-black/70 p-4 aria-disabled:opacity-0 aria-disabled:-translate-x-2 translate-x-0 opacity-100 w-full shadow-[0px_0px_20px_1px_white,_-0px_-0px_0px_1px_white] rounded-md flex group transition-all border-4 border-blue-500 duration-300 ease-in flex-col gap-2 *:text-white-400"
@@ -699,7 +703,7 @@ function changeSelectedSidebarItem(enabled, type, item) {
         aria-hidden="true" 
         aria-disabled="true" 
         id="search-chosen" 
-        data-poi-id="${id}"
+        data-poi-id="${escapeHtml(id)}"
         title="Mark result on map"
         aria-label="Mark result on map"
         class="flex gap-4 aria-disabled:opacity-0 shadow-[0px_0px_20px_1px_white,_-0px_-0px_0px_1px_white] aria-disabled:-translate-x-2 translate-x-0 opacity-100 transition-all duration-300 ease-in items-center group p-2 rounded-md border-4 border-blue-500  bg-black/50"
@@ -727,6 +731,14 @@ function renderPoiSidebarItem(properties) {
   const phone = properties.phone ?? null;
   const website = properties.website ?? null;
 
+  const safeName = escapeHtml(name);
+  const safeEmail = email === null ? null : escapeHtml(email);
+  const safeOpeningHours = openingHours === null ? null : escapeHtml(openingHours);
+  const safePlace = place === null ? null : escapeHtml(place);
+  const safeRating = rating === null ? null : escapeHtml(rating);
+  const safePhone = phone === null ? null : escapeHtml(phone);
+  const safeWebsite = website === null ? null : escapeHtml(website);
+
   return {
     html: /*html*/ `<span
     id="content-expand"
@@ -745,34 +757,34 @@ function renderPoiSidebarItem(properties) {
     </div>
     <h3
       class="font-title text-lg max-w-52 lg:group-aria-hidden:max-w-[265px] group-aria-hidden:truncate text-white-50 transition-all duration-1000 font-medium inline -ml-3"
-      title="${name}"
-      aria-label="${name}"
+      title="${safeName}"
+      aria-label="${safeName}"
     >
-      ${name}
+      ${safeName}
     </h3>
   </span>
   <div class="ml-4 flex max-w-full *:text-white-50 flex-col gap-2">
     ${
       place
         ? `<div
-          title="${place}"
-          aria-label="${place}"
+          title="${safePlace}"
+          aria-label="${safePlace}"
           class="font-sans group-aria-hidden:truncate flex items-baseline gap-2"
         >
           <i class="fa-solid fa-location-dot text-xs"></i>
-          <p class="[word-break:break-word] group-aria-hidden:truncate">${place}</p>
+          <p class="[word-break:break-word] group-aria-hidden:truncate">${safePlace}</p>
         </div>`
         : ``
     }
     ${
       rating
         ? `<div
-          title="Rating: ${rating} stars"
-          aria-label="Rating ${rating} stars"
+          title="Rating: ${safeRating} stars"
+          aria-label="Rating ${safeRating} stars"
           class="font-sans flex items-baseline gap-2"
         >
-          <i class="fa-solid fa-star text-[#ffd700] text-xs"></i>${rating}
-          <p class="[word-break:break-word] group-aria-hidden:truncate">${rating}</p>
+          <i class="fa-solid fa-star text-[#ffd700] text-xs"></i>${safeRating}
+          <p class="[word-break:break-word] group-aria-hidden:truncate">${safeRating}</p>
           
         </div>`
         : ``
@@ -780,48 +792,48 @@ function renderPoiSidebarItem(properties) {
     ${
       openingHours
         ? `<div
-          title="${openingHours}"
-          aria-label="${openingHours}"
+          title="${safeOpeningHours}"
+          aria-label="${safeOpeningHours}"
           class="font-sans group-aria-hidden:truncate flex items-baseline gap-2"
         >
           <i class="fa-solid fa-clock text-xs"></i>
-          <p class="[word-break:break-word] group-aria-hidden:truncate">${openingHours}</p>
+          <p class="[word-break:break-word] group-aria-hidden:truncate">${safeOpeningHours}</p>
         </div>`
         : ``
     }
     ${
       phone
         ? `<div
-          title="Phone number: ${phone}"
-          aria-label="Phone number: ${phone}"
+          title="Phone number: ${safePhone}"
+          aria-label="Phone number: ${safePhone}"
           class="font-sans flex items-baseline gap-2"
         >
           <i class="fa-solid fa-phone text-xs"></i>
-          <p class="[word-break:break-word] group-aria-hidden:truncate">${phone}</p>
+          <p class="[word-break:break-word] group-aria-hidden:truncate">${safePhone}</p>
         </div>`
         : ``
     }
     ${
       email
         ? `<div
-          title="Email address: ${email}"
-          aria-label="Email address: ${email}"
+          title="Email address: ${safeEmail}"
+          aria-label="Email address: ${safeEmail}"
           class="font-sans flex items-baseline gap-2"
         >
           <i class="fa-solid fa-envelope text-xs"></i>
-          <p class="[word-break:break-word] group-aria-hidden:truncate">${email}</p>
+          <p class="[word-break:break-word] group-aria-hidden:truncate">${safeEmail}</p>
         </div>`
         : ``
     }
     ${
       website
         ? `<div
-          title="${website}"
-          aria-label="${website}"
+          title="${safeWebsite}"
+          aria-label="${safeWebsite}"
           class="font-sans group-aria-hidden:truncate flex items-baseline gap-2"
         >
           <i class="fa-solid fa-wifi text-xs"></i>
-          <p class="[word-break:break-word] group-aria-hidden:truncate">${website}</p>
+          <p class="[word-break:break-word] group-aria-hidden:truncate">${safeWebsite}</p>
         </div>`
         : ``
     }
@@ -864,17 +876,22 @@ function renderHistoricalEventItem(event) {
   let formattedYear =
     event_year < 0 ? `${Math.abs(event_year)} BC` : `${event_year}`;
 
+  const safeTitle = escapeHtml(title);
+  const safeId = escapeHtml(id);
+  const safeYear = escapeHtml(formattedYear);
+  const safeThumbnail = escapeUrl(thumbnail, 'libs/css/assets/history-fallback.jpg');
+
   return /*html*/ `
   <div class='flex items-center justify-between'>
     <div class='flex sm items-center  w-fit p-2 rounded-md gap-2 m-0 xs:mr-2 xs:ml-0 xs:my-2'>
       <div class='flex items-center justify-center'><i class="fa-solid fa-calendar-days text-white-300"></i></div>
       <div class='font-title text-2xl text-white-300'>
-        ${formattedYear}
+        ${safeYear}
       </div>
     </div>
     <div>
       <div id='event-select-button'
-      data-event-id="${id}"
+      data-event-id="${safeId}"
       aria-disabled="${
         noCoords ? 'true' : 'false'
       }" role='button' aria-label='Highlight event and change time' title='Highlight event and change time' class='relative ${
@@ -887,11 +904,9 @@ function renderHistoricalEventItem(event) {
   </div>
   <div class="rounded-md p-2">
     <div class='float-left  mt-2 ml-2 mr-2 mb-1 w-24 xs:w-28 items-start rounded-md '>
-      <img class='object-contain w-full h-full rounded-md' src='${
-        thumbnail ?? 'libs/css/assets/history-fallback.jpg'
-      }' />
+      <img class='object-contain w-full h-full rounded-md' src='${safeThumbnail}' />
     </div>
-    <div class='font-abel text-lg xs:text-xl text-white-300'>${title}</div>
+    <div class='font-abel text-lg xs:text-xl text-white-300'>${safeTitle}</div>
   </div>
   `;
 }
@@ -917,7 +932,7 @@ function addHistoricalEventsToSidebar(events) {
         noCoords ? 'true' : 'false'
       }" class='relative group/whole'>
         <div class='absolute font-title max-w-28 border bg-black/80 border-white-300 rounded-md top-0 right-0 transition-all duration-150 ease-out translate-y-0 group-aria-disabled/whole:group-hover/whole:opacity-100 opacity-0 group-aria-disabled/whole:group-hover/whole:-translate-y-14 p-2 uppercase text-xs text-white-300 font-light'>Coordinates unknown</div>
-        <div id='event-content-item' data-event-id="${event.id}"
+        <div id='event-content-item' data-event-id="${escapeHtml(event.id)}"
         aria-disabled='true' class='flex flex-col group/event rounded-md p-2 aria-disabled:opacity-0 bg-black/40 aria-disabled:-translate-x-2 shadow-[20px_20px_30px_0px_rgba(100,_100,_100,_.3)] mb-4 translate-x-0 opacity-100 transition-all duration-300 ease-in border-[.5px] border-[#663399]'>
           <div class='absolute flex justify-center items-center bg-white-800/30 rounded-md inset-0 w-full h-full transition-all group-aria-disabled/whole:group-hover/whole:scale-100 scale-110 duration-150 ease-out group-aria-disabled/whole:group-hover/whole:opacity-100 opacity-0 z-20'>
             <img class='w-28 opacity-30' src='libs/css/assets/error_icon.svg'/>
@@ -965,7 +980,8 @@ async function createChosenEventPopup() {
 
   const month = String(event_month).padStart(2, '0');
 
-  const url = await loadImageManually(thumbnail);
+  const url = escapeUrl(await loadImageManually(thumbnail), 'libs/css/assets/history-fallback.jpg');
+  const safeTitle = escapeHtml(title);
 
   eventPopup.setHTML(/*html*/ `
     <div class='grid grid-cols-[repeat(auto-fit,_minmax(250px,_1fr))] transition-all duration-300 gap-3 items-center'>
@@ -973,29 +989,29 @@ async function createChosenEventPopup() {
         <img src="${url}" class=' w-full object-contain relative rounded-md ease-in-out' >
       </div>      
       <div class='flex flex-col gap-3'>
-        <div class='font-abel font-semibold text-xl'>${title}</div>
+        <div class='font-abel font-semibold text-xl'>${safeTitle}</div>
         <table class='border-0 w-full overflow-x-auto table-fixed'>
           <tbody>
             <tr class='group'>
               <th class='group-odd:bg-purple-800/60 group-even:bg-black/60 font-title font-bold text-sm xs:text-lg sm:text-xl rounded-l-md'>Day</th>
-              <td class='font-sans font-medium text-xs xs:text-sm sm:text-lg text-center rounded-r-md'>${event_day}
+              <td class='font-sans font-medium text-xs xs:text-sm sm:text-lg text-center rounded-r-md'>${escapeHtml(event_day)}
               </td>
             </tr>
             <tr class='group'>
               <th class='group-odd:bg-purple-800/60 group-even:bg-black/60 font-title font-bold text-sm xs:text-lg sm:text-xl rounded-l-md'>Month</th>
-              <td class='font-sans font-medium text-xs xs:text-sm sm:text-lg text-center rounded-r-md'>${month}</td>
+              <td class='font-sans font-medium text-xs xs:text-sm sm:text-lg text-center rounded-r-md'>${escapeHtml(month)}</td>
             </tr>
             <tr class='group'>
               <th class='group-odd:bg-purple-800/60 group-even:bg-black/60 font-title font-bold text-sm xs:text-lg sm:text-xl rounded-l-md'>Year</th>
-              <td class='font-sans font-medium text-xs xs:text-sm sm:text-lg text-center rounded-r-md'>${formattedYear}</td>
+              <td class='font-sans font-medium text-xs xs:text-sm sm:text-lg text-center rounded-r-md'>${escapeHtml(formattedYear)}</td>
             </tr>
             <tr class='group'>
               <th class='group-odd:bg-purple-800/60 group-even:bg-black/60 font-title font-bold text-sm xs:text-lg sm:text-xl rounded-l-md'>Latitude</th>
-              <td class='font-sans font-medium text-xs xs:text-sm sm:text-lg text-center rounded-r-md'>${latitude}</td>
+              <td class='font-sans font-medium text-xs xs:text-sm sm:text-lg text-center rounded-r-md'>${escapeHtml(latitude)}</td>
             </tr>
             <tr class='group'>
               <th class='group-odd:bg-purple-800/60 group-even:bg-black/60 font-title font-bold text-sm xs:text-lg sm:text-xl rounded-l-md'>Longitude</th>
-              <td class='font-sans font-medium text-xs xs:text-sm sm:text-lg text-center rounded-r-md'>${longitude}</td>
+              <td class='font-sans font-medium text-xs xs:text-sm sm:text-lg text-center rounded-r-md'>${escapeHtml(longitude)}</td>
             </tr>
           </tbody>
         </table>
@@ -1342,7 +1358,7 @@ async function getSearchResults(value) {
 
   try {
     const { data } = await $.ajax({
-      url: `/api/mapboxgljs/search?q=${value}&proximity=${proximity}&endpoint=forward`,
+      url: `/api/mapboxgljs/search?q=${encodeURIComponent(value)}&proximity=${encodeURIComponent(proximity)}&endpoint=forward`,
       method: 'GET',
       dataType: 'json',
     });
@@ -1417,7 +1433,7 @@ function appendSearchResults(results) {
             role="button"
             aria-disabled='true'
             id="search-content-item"
-            data-poi-id="${res.properties.mapbox_id}"
+            data-poi-id="${escapeHtml(res.properties.mapbox_id)}"
             title="Mark result on map"
             aria-label="Mark result on map"
             class="flex gap-4 transition-all duration-300  ease-in aria-disabled:scale-75 aria-disabled:opacity-0 scale-100 opacity-100 items-center group mb-3 p-2 rounded-md border-2 odd:border-purple-500 even:border-white-50 bg-black/50"
@@ -1443,6 +1459,11 @@ function createFeatureNameForResults(feature, popout) {
   const { name, feature_type, full_address, place_formatted, name_preferred } =
     feature;
 
+  const safeName = escapeHtml(name);
+  const safeFullAddress = escapeHtml(full_address);
+  const safePlaceFormatted = escapeHtml(place_formatted);
+  const safeNamePreferred = escapeHtml(name_preferred);
+
   let title;
   let subtitle;
 
@@ -1455,13 +1476,13 @@ function createFeatureNameForResults(feature, popout) {
   }
 
   if (feature_type === 'poi') {
-    return /*html*/ `<span class='${title}'>${name}, </span><span class='${subtitle}'>${full_address}</span>`;
+    return /*html*/ `<span class='${title}'>${safeName}, </span><span class='${subtitle}'>${safeFullAddress}</span>`;
   } else if (feature_type === 'address') {
     if (popout) {
-      return full_address;
+      return safeFullAddress;
     } else {
       return /*html*/ `<span class='${subtitle}'>
-      ${full_address}
+      ${safeFullAddress}
     </span>`;
     }
   } else if (
@@ -1470,26 +1491,26 @@ function createFeatureNameForResults(feature, popout) {
     feature_type === 'locality'
   ) {
     return /*html*/ `<span class='${title}'>${
-      name_preferred || name
-    }, </span><span class='${subtitle}'>${place_formatted}</span>`;
+      safeNamePreferred || safeName
+    }, </span><span class='${subtitle}'>${safePlaceFormatted}</span>`;
   } else if (feature_type === 'country') {
     if (popout) {
-      return name;
+      return safeName;
     } else {
       return /*html*/ `<span class='${subtitle}'>
-      ${name}
+      ${safeName}
     </span>`;
     }
   } else if (feature_type === 'region' || feature_type === 'district') {
-    return /*html*/ `<span class='${title}'>${name}, </span><span class='${subtitle}'>${
-      place_formatted || name_preferred
+    return /*html*/ `<span class='${title}'>${safeName}, </span><span class='${subtitle}'>${
+      safePlaceFormatted || safeNamePreferred
     }</span>`;
   } else {
     if (popout) {
-      return `${place_formatted || name_preferred}`;
+      return safePlaceFormatted || safeNamePreferred;
     } else {
       return /*html*/ `<span class='${subtitle}'>
-      ${place_formatted || name_preferred}
+      ${safePlaceFormatted || safeNamePreferred}
     </span>`;
     }
   }
@@ -1541,7 +1562,7 @@ async function returnToDefaultHistoryMap() {
 async function getHistoryOfCountry(country) {
   try {
     const { data } = await $.ajax({
-      url: `/api/wikipedia/country_history?country=${country}`,
+      url: `/api/wikipedia/country_history?country=${encodeURIComponent(country)}`,
       dataType: 'json',
       method: 'GET',
     });

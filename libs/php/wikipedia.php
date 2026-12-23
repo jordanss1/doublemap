@@ -38,8 +38,25 @@
     }
 
 
-    if ($path[2] === 'country_history') {
-        $country = $queriesFormatted['country'];
+    if (($path[2] ?? null) === 'country_history') {
+        enforceRateLimit('wikipedia_country_history', 60, 60);
+
+        $country = $queriesFormatted['country'] ?? null;
+
+        if (!is_string($country) || $country === '') {
+            http_response_code(400);
+            echo json_encode(['error' => 'Invalid country', 'details' => 'Country parameter is required']);
+            exit;
+        }
+
+        $country = rawurldecode($country);
+        $country = str_replace(["\r", "\n", "\0"], '', $country);
+
+        if ($country === '' || strlen($country) > 200) {
+            http_response_code(400);
+            echo json_encode(['error' => 'Invalid country', 'details' => 'Country parameter is invalid']);
+            exit;
+        }
 
         if (str_contains($country, "Congo")) {
             $country = "the_Republic_of_the_Congo";
@@ -51,8 +68,24 @@
             $country = "the_$country";
         }
 
-        $url1 = "https://en.wikipedia.org/w/api.php?format=json&action=query&prop=extracts&exintro&explaintext&redirects=1&titles=History_of_$country";    
-        $url2 = "https://en.wikipedia.org/w/api.php?action=query&prop=pageimages&format=json&piprop=original&titles=History_of_$country";    
+        $title = "History_of_$country";
+
+        $url1 = "https://en.wikipedia.org/w/api.php?" . http_build_query([
+            'format' => 'json',
+            'action' => 'query',
+            'prop' => 'extracts',
+            'exintro' => 1,
+            'explaintext' => 1,
+            'redirects' => 1,
+            'titles' => $title,
+        ]);
+        $url2 = "https://en.wikipedia.org/w/api.php?" . http_build_query([
+            'action' => 'query',
+            'prop' => 'pageimages',
+            'format' => 'json',
+            'piprop' => 'original',
+            'titles' => $title,
+        ]);
         
         
         $countryHistoryResponse = decodeResponse(apiCallAttempts($url1));
@@ -88,32 +121,59 @@
         exit;
     }
 
-    if ($path[2] === 'events') {
+    if (($path[2] ?? null) === 'events') {
         if (!isset($queriesFormatted['day']) || !isset($queriesFormatted['month']) || !isset($queriesFormatted['action'])) {
-            http_response_code(401);
-            echo json_encode(['error' => 'Incorrect query types', 'details' => 'Must set day and month']);
+            http_response_code(400);
+            echo json_encode(['error' => 'Incorrect query types', 'details' => 'Must set day, month and action']);
             exit;
         }
 
         $day = $queriesFormatted['day'];
         $month = $queriesFormatted['month'];
+        $action = $queriesFormatted['action'];
 
         $invalidDayOrMonth = (!is_numeric($day) || $day < 1 || $day > 31) || 
         (!is_numeric($month) || $month < 1 || $month > 12);
 
         if ($invalidDayOrMonth) {
-            http_response_code(401);
+            http_response_code(400);
             echo json_encode(['error' => 'Incorrect query types', 'details' => 'Not valid numbers for month or day']);
             exit;
         }
 
-        if ($queriesFormatted['action'] === 'update') {
-            $results = fetchAndUpdateEventsFromDB((int)$day, (int)$month, 'update');
+        if (!in_array($action, ['fetch', 'update'], true)) {
+            http_response_code(400);
+            echo json_encode(['error' => 'Invalid action', 'details' => 'Action must be fetch or update']);
+            exit;
+        }
+
+        $day = (int)$day;
+        $month = (int)$month;
+
+        if ($action === 'update') {
+            if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+                http_response_code(405);
+                header('Allow: POST');
+                echo json_encode(['error' => 'Method not allowed', 'details' => 'Update requests must use POST']);
+                exit;
+            }
+
+            if (strtolower($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') !== 'xmlhttprequest') {
+                http_response_code(403);
+                echo json_encode(['error' => 'Forbidden', 'details' => 'Update requests must come from the application']);
+                exit;
+            }
+
+            enforceRateLimit('wikipedia_update', 5, 60);
+
+            $results = fetchAndUpdateEventsFromDB($day, $month, 'update');
 
             http_response_code(200);
             echo json_encode($results);
             exit;
         }
+
+        enforceRateLimit('wikipedia_events', 60, 60);
 
         $url = "https://api.wikimedia.org/feed/v1/wikipedia/en/onthisday/events/$month/$day";
 
@@ -125,7 +185,7 @@
             exit;
         }
 
-        $dbResults = fetchAndUpdateEventsFromDB((int)$day, (int)$month, 'fetch');
+        $dbResults = fetchAndUpdateEventsFromDB($day, $month, 'fetch');
 
         if (count($dbResults)) {
             if (count($dbResults) === count($wikipediaEventsResponse['events'])) {

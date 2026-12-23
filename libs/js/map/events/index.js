@@ -892,7 +892,7 @@ $('#continue-search-map-sm').on('click', async () => {
 async function getOverpassPois(bounds, category) {
   try {
     const { data } = await $.ajax({
-      url: `/api/overpass_pois?category=${category}`,
+      url: `/api/overpass_pois?category=${encodeURIComponent(category)}`,
       method: 'POST',
       contentType: 'application/json',
       dataType: 'json',

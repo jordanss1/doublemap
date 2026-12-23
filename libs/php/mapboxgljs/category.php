@@ -15,7 +15,8 @@
 
     [$path, $queriesFormatted] = parsePathAndQueryString($parsedUrl);
 
-    if ($path[2] === 'category') {
+    if (($path[2] ?? null) === 'category') {
+        enforceRateLimit('mapbox_category', 60, 60);
         checkRequestCount('search');
         
         if (isset($queriesFormatted['list'])) {

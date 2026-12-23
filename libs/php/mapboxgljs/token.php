@@ -14,7 +14,9 @@
 
     [$path, $queriesFormatted] = parsePathAndQueryString($parsedUrl, false);
 
-    if ($path[2] === 'token') {
+    if (($path[2] ?? null) === 'token') {
+        enforceRateLimit('mapbox_token', 60, 60);
+        checkRequestCount('mapboxgljs');
         $url = "https://api.mapbox.com/tokens/v2/{$_ENV['MAPBOX_USERNAME']}?access_token={$_ENV['MAPBOX_TOKEN_PHP']}";
         $date = new DateTime('now', new DateTimeZone('UTC'));
         $date->modify('+60 seconds');

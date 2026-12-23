@@ -157,12 +157,12 @@ mapPromise.then((map) => {
         $('#search-category').children().remove();
 
         $('#search-category').append(/*html*/ `
-            <div id='search-category-item' class='flex cursor-pointer group px-1 hover:bg-sky-400 hover:text-white-50  items-baseline gap-1' data-value='${closestMatch.canonical_id}'>
+            <div id='search-category-item' class='flex cursor-pointer group px-1 hover:bg-sky-400 hover:text-white-50  items-baseline gap-1' data-value='${escapeHtml(closestMatch.canonical_id)}'>
             <i
             class="fa-solid fa-magnifying-glass group-hover:text-purple-500 text-[10px] text-slate-700"
             ></i>
             <div>
-             <span class='text-sm'>${closestMatch.name}</span><span> - <span id='search-category-item-default-area' class='text-white-900 group-hover:text-white-50 text-[13px]'></span><span id='search-category-item-appended' class='text-white-900 group-hover:text-white-50 text-[13px]'></span>
+             <span class='text-sm'>${escapeHtml(closestMatch.name)}</span><span> - <span id='search-category-item-default-area' class='text-white-900 group-hover:text-white-50 text-[13px]'></span><span id='search-category-item-appended' class='text-white-900 group-hover:text-white-50 text-[13px]'></span>
             </div>
           </div>`);
 
@@ -192,12 +192,12 @@ mapPromise.then((map) => {
 
           if (regex.test(normalizedValue)) {
             if (prepositions.includes(areaToSearch[0])) {
-              $('#search-category-item-appended').append(
+              $('#search-category-item-appended').text(
                 ` ${areaToSearch.slice(1).join(' ')}`
               );
             } else {
               $('#search-category-item-default-area').text('');
-              $('#search-category-item-appended').append(
+              $('#search-category-item-appended').text(
                 ` ${areaToSearch.join(' ')}`
               );
             }

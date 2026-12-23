@@ -437,7 +437,7 @@ function appendHistoricalEventsSpinner(message) {
         class="border-4 rounded-full border-slate-400 border-t-white-300 w-5 h-5 animate-spin"
       ></div>
     </div>
-    <div class='text-xs font-title w-[75px] text-white-50'>${message}</div>
+    <div class='text-xs font-title w-[75px] text-white-50'>${escapeHtml(message)}</div>
   </div>`).appendTo('#content-subtitle-extra');
 
   $('#historical-spinner').attr('aria-disabled', 'false');
@@ -445,11 +445,12 @@ function appendHistoricalEventsSpinner(message) {
 
 const loadImageManually = (url) => {
   return new Promise((resolve, reject) => {
+    const safeImageUrl = safeUrl(url, 'libs/css/assets/history-fallback.jpg');
     const img = new Image();
     img.crossOrigin = 'anonymous';
-    img.onload = () => resolve(url);
+    img.onload = () => resolve(safeImageUrl);
     img.onerror = () => resolve('libs/css/assets/history-fallback.jpg');
-    img.src = url;
+    img.src = safeImageUrl;
   });
 };
 
@@ -466,14 +467,14 @@ async function createMarkersFromHistoricalEvents(data) {
     const markerElement = document.createElement('div');
 
     markerElement.innerHTML = /*html*/ `
-    <div data-event-id='${event.id}' id='history-marker' class='group relative cursor-pointer  pointer-events-auto' aria-expanded='false'>
+    <div data-event-id='${escapeHtml(event.id)}' id='history-marker' class='group relative cursor-pointer  pointer-events-auto' aria-expanded='false'>
       <div class='absolute h-24 w-20 sm:w-32 flex items-center justify-center origin-left left-0 group-aria-expanded:delay-300 duration-300 group-aria-expanded:left-36 inset-y-1/2 opacity-0 group-aria-expanded:opacity-100 font-abel text-white-50 -translate-y-1/2 bg-black text-white border border-white/50 rounded-md p-2 transition-all ease-out delay-0'>
         <p class='line-clamp-3 text-sm sm:text-lg'>
-          ${event.title}
+          ${escapeHtml(event.title)}
        </p>
       </div>
       <div class='sm:w-9 w-7 p-1 transition-all delay-200 group-aria-expanded:delay-0 scale-100 group-aria-expanded:scale-[3.5] ease-out opacity-90 duration-300 group-aria-expanded:shadow-[0px_0px_4px_0px_rgba(255,255,255,1),_3px_3px_6px_0px_rgba(87,148,254,1)] shadow-[0px_0px_2px_rgba(87,148,254,0),_0px_0px_60px_0px_rgba(87,148,254,0)] group-aria-expanded:opacity-100 sm:group-aria-expanded:w-14 group-aria-expanded:w-9 bg-black items-start rounded-md'>
-        <img class='object-contain transition-all shadow-[10px_1px_40px_10px_rgba(0,0,0,.5)_inset,_-10px_-10px_40px_5px_rgba(255,255,255,1)_inset] ease-out delay-75 h-full' src='${imageSource}' alt='Event thumbnail' /> 
+        <img class='object-contain transition-all shadow-[10px_1px_40px_10px_rgba(0,0,0,.5)_inset,_-10px_-10px_40px_5px_rgba(255,255,255,1)_inset] ease-out delay-75 h-full' src='${escapeUrl(imageSource)}' alt='Event thumbnail' />
       </div>
   </div>  
 
@@ -577,7 +578,10 @@ async function getWikipediaEvents(day, month) {
       try {
         const { data } = await $.ajax({
           url: `/api/wikipedia/events?action=update&day=${day}&month=${month}`,
-          method: 'GET',
+          method: 'POST',
+          headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+          },
           dataType: 'json',
         });
 
