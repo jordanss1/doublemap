@@ -137,32 +137,36 @@ mapPromise.then((map) => {
   });
 
   map.on("style.load", async () => {
-    const token = await getToken();
+    try {
+      const token = await getToken();
 
-    const currentPoiLayer =
-      currentPoiCategory === "default" ? "default-pois" : "chosen-pois";
+      const currentPoiLayer =
+        currentPoiCategory === "default" ? "default-pois" : "chosen-pois";
 
-    await applyCountryLayers();
+      await applyCountryLayers();
 
-    if (!historyMode) {
-      const pois = currentPois.length ? currentPois : [];
+      if (!historyMode) {
+        if (currentBaseLayer === "Dark") {
+          nightNavStyles(map);
+        } else {
+          map.setConfigProperty("basemap", "showPointOfInterestLabels", false);
+          map.setFog({
+            color: "rgb(11, 11, 25)",
+            "high-color": "rgb(36, 92, 223)",
+            "horizon-blend": 0.02,
+            "space-color": "rgb(11, 11, 25)",
+            "star-intensity": 0.6,
+          });
+        }
 
-      await retrieveAndApplyIcons(token);
-      addMarkersSourceAndLayer([currentMarker]);
-      addPoiSourceAndLayer(pois, currentPoiLayer);
+        const pois = currentPois.length ? currentPois : [];
 
-      if (currentBaseLayer === "Dark") {
-        nightNavStyles(map);
-      } else {
-        map.setConfigProperty("basemap", "showPointOfInterestLabels", false);
-        map.setFog({
-          color: "rgb(11, 11, 25)",
-          "high-color": "rgb(36, 92, 223)",
-          "horizon-blend": 0.02,
-          "space-color": "rgb(11, 11, 25)",
-          "star-intensity": 0.6,
-        });
+        await retrieveAndApplyIcons(token);
+        addMarkersSourceAndLayer([currentMarker]);
+        addPoiSourceAndLayer(pois, currentPoiLayer);
       }
+    } catch (err) {
+      console.error("Unable to finish applying map style:", err);
     }
   });
 
@@ -1036,13 +1040,32 @@ async function changeHistoryMode(map, enabled) {
 
     let { url } = styles.find(({ name }) => name === currentBaseLayer);
 
-    if (previousFog) {
-      await animateFog(historyFog, previousFog);
-    }
-
     try {
       historyMode = false;
-      const styleLoaded = await setMapStyleAndWait(url, { diff: false });
+
+      try {
+        await getToken();
+      } catch (err) {
+        console.error(
+          "Unable to refresh Mapbox token before restoring style:",
+          err,
+        );
+      }
+
+      let styleLoaded = await setMapStyleAndWait(url, { diff: false });
+
+      if (!styleLoaded) {
+        try {
+          await getToken();
+        } catch (err) {
+          console.error(
+            "Unable to refresh Mapbox token for style retry:",
+            err,
+          );
+        }
+
+        styleLoaded = await setMapStyleAndWait(url, { diff: false });
+      }
 
       if (!styleLoaded) {
         throw new Error("Base style failed to load");
