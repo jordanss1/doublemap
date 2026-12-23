@@ -23,7 +23,7 @@
       >
         <div
           id="message-container"
-          class="w-72 max-w-full h-44 rounded-md border grid grid-cols-[40px,1fr] gap-2 bg-black justify-center items-center border-white-300 border-spacing-2 shadow-[0px_0px_4px_0px_rgba(255,255,255,1),_3px_3px_60px_0px_rgba(87,148,254,1)] bg-[conic-gradient(from_100deg_at_10%_65%,#a100ff_0%_8%,_#4d9cff_26%,#5c2970_26%_32%,#0000_30%_100%),_linear-gradient(to_left,_#264b8d,_rgb(168_85_247_/_0))] p-2 justify-items-center"
+          class="w-72 max-w-full h-44 rounded-md border grid grid-cols-[40px,1fr] gap-2 bg-black justify-center items-center border-white-300 border-spacing-2 shadow-[0px_0px_4px_0px_rgba(255,255,255,1),_3px_3px_60px_0px_rgba(87,148,254,1)] bg-[image:conic-gradient(from_100deg_at_10%_65%,#a100ff_0%_8%,_#4d9cff_26%,#5c2970_26%_32%,#0000_30%_100%),_linear-gradient(to_left,_#264b8d,_rgb(168_85_247_/_0))] p-2 justify-items-center"
         >
           <div class="w-4/6 flex justify-center">
             <div
@@ -84,12 +84,12 @@
           class="pointer-events-auto h-5 items-center justify-center flex px-2 group transition-all origin-right scale-100 group-aria-disabled:scale-50 visible duration-300 group-aria-disabled:duration-300 ease-in-out opacity-100 group-aria-disabled:opacity-0 relative group-aria-disabled:invisible group-aria-disabled:animate-end_absolute group-aria-disabled:translate-x-20 translate-x-0 w-full"
         >
           <div
-            class="popup-container absolute flex items-center origin-bottom scale-[--popup-scale,.6] justify-center bg-black/50 opacity-[--opacity-popup,0] transition-[top,opacity,scale] max-w-12 w-full h-8 left-[--left-popup] rounded-md ease-in-out top-[--top-popup,10]"
+            class="popup-container absolute flex items-center origin-bottom scale-[var(--popup-scale,.6)] justify-center bg-black/50 opacity-[var(--opacity-popup,0)] transition-[top,opacity,scale] max-w-12 w-full h-8 left-[var(--left-popup)] rounded-md ease-in-out top-[var(--top-popup,10)]"
           >
             <span class="popup-text text-white-300 font-bold"></span>
           </div>
           <div
-            class="day-slider-bg absolute h-[99%] scale-[--scale-track,1] -z-10 w-full bg-[--bg-range,rgb(0,0,0,0)] transition-all duration-100 delay-100 rounded-md backdrop-blur-2xl"
+            class="day-slider-bg absolute h-[99%] scale-[var(--scale-track,1)] -z-10 w-full bg-[var(--bg-range,rgb(0,0,0,0))] transition-all duration-100 delay-100 rounded-md backdrop-blur-2xl"
           ></div>
           <input
             type="range"
@@ -126,12 +126,12 @@
             class="pointer-events-auto col-start-2 top-5 hidden h-5 w-full min-w-0 items-center justify-center px-2 group relative origin-right scale-100 opacity-100 transition-all duration-300 ease-in-out aria-disabled:invisible aria-disabled:scale-50 aria-disabled:opacity-0 aria-disabled:duration-300 aria-disabled:animate-end_absolute aria-disabled:translate-x-20 translate-x-0 aria-disabled:hidden sm:flex"
           >
             <div
-              class="popup-container absolute flex items-center origin-bottom scale-[--popup-scale,.6] justify-center bg-black/50 opacity-[--opacity-popup,0] transition-[top,opacity,scale] max-w-12 w-full h-8 left-[--left-popup] rounded-md ease-in-out top-[--top-popup,10]"
+              class="popup-container absolute flex items-center origin-bottom scale-[var(--popup-scale,.6)] justify-center bg-black/50 opacity-[var(--opacity-popup,0)] transition-[top,opacity,scale] max-w-12 w-full h-8 left-[var(--left-popup)] rounded-md ease-in-out top-[var(--top-popup,10)]"
             >
               <span class="popup-text text-white-300 font-bold"></span>
             </div>
             <div
-              class="day-slider-bg absolute h-[99%] scale-[--scale-track,1] -z-10 w-[99%] bg-[--bg-range,rgb(0,0,0,0)] transition-all duration-100 delay-100 rounded-md backdrop-blur-2xl"
+              class="day-slider-bg absolute h-[99%] scale-[var(--scale-track,1)] -z-10 w-[99%] bg-[var(--bg-range,rgb(0,0,0,0))] transition-all duration-100 delay-100 rounded-md backdrop-blur-2xl"
             ></div>
             <input
               type="range"
@@ -197,7 +197,7 @@
               <div
                 id="history-container"
                 aria-disabled="true"
-                class="group/container relative flex min-h-10 w-auto max-w-full shrink-0 flex-col items-end gap-1 rounded-md border border-white-300 bg-black/50 p-1 transition-all duration-300 ease-in-out aria-disabled:gap-0 aria-disabled:border-transparent aria-disabled:bg-transparent aria-disabled:p-0"
+                class="pointer-events-auto group/container relative flex min-h-10 w-auto max-w-full shrink-0 flex-col items-end gap-1 rounded-md border border-white-300 bg-black/50 p-1 transition-all duration-300 ease-in-out aria-disabled:gap-0 aria-disabled:border-transparent aria-disabled:bg-transparent aria-disabled:p-0"
               >
                 <div class="flex items-center justify-end gap-2">
                   <div
@@ -207,7 +207,7 @@
                     aria-label="Show day slider"
                     aria-disabled=""
                     disabled=""
-                    class="h-7 w-7 shrink-0 origin-right transition-all border border-white-300 group-aria-disabled/container:delay-0 delay-0 group-aria-disabled/container:duration-300 duration-300 ease-in-out relative group-aria-disabled/container:opacity-0 group-aria-disabled/container:scale-50 scale-100 visible group-aria-disabled/container:invisible group-aria-disabled/container:translate-x-5 translate-x-0 opacity-100 flex items-center pointer-events-auto rounded-full justify-center bg-gradient-to-r from-blue-300 via-purple-500 to-pink-500 group/slider aria-disabled:cursor-default aria-disabled:from-blue-600 aria-disabled:via-purple-900 aria-disabled:to-pink-900"
+                    class="h-7 w-7 shrink-0 origin-right transition-all border border-white-300 group-aria-disabled/container:delay-0 delay-0 group-aria-disabled/container:duration-300 duration-300 ease-in-out relative group-aria-disabled/container:opacity-0 group-aria-disabled/container:scale-50 scale-100 visible group-aria-disabled/container:invisible group-aria-disabled/container:translate-x-5 translate-x-0 opacity-100 flex items-center cursor-pointer pointer-events-auto rounded-full justify-center bg-gradient-to-r from-blue-300 via-purple-500 to-pink-500 group/slider aria-disabled:cursor-default aria-disabled:from-blue-600 aria-disabled:via-purple-900 aria-disabled:to-pink-900"
                   >
                     <i
                       class="fa-solid fa-calendar-days text-white-100 group-aria-disabled/slider:text-white-300"
@@ -220,14 +220,16 @@
                     aria-label="Activate history mode"
                     aria-disabled=""
                     disabled=""
-                    class="relative flex h-8 w-8 shrink-0 border transition group/history aria-disabled:cursor-default border-white-300 justify-self-end items-center pointer-events-auto rounded-md justify-center duration-300 bg-gradient-to-r from-blue-300 via-purple-500 to-pink-500 aria-disabled:from-blue-600 aria-disabled:via-purple-900 aria-disabled:to-pink-900"
+                    class="relative flex h-8 w-8 shrink-0 border transition group/history aria-disabled:cursor-default border-white-300 justify-self-end items-center cursor-pointer pointer-events-auto rounded-md justify-center duration-300 bg-gradient-to-r from-blue-300 via-purple-500 to-pink-500 aria-disabled:from-blue-600 aria-disabled:via-purple-900 aria-disabled:to-pink-900"
                   >
                     <i
                       class="fa-solid fa-book-open text-white-100 group-aria-disabled/history:text-white-300"
                     ></i>
                   </div>
                 </div>
-                <div class="flex w-full min-w-0 flex-wrap items-center justify-end gap-1">
+                <div
+                  class="flex w-full min-w-0 flex-wrap items-center justify-end gap-1"
+                >
                   <div
                     id="history-date-container"
                     title="Current date"
@@ -286,7 +288,7 @@
           <div
             id="sidebar"
             aria-disabled="false"
-            class="h-full flex flex-col transition-all duration-300 ease-in-out group-aria-hidden/whole-panel:-left-20 left-0 group-aria-hidden/whole-panel:opacity-0 opacity-100 max-w-20 pointer-events-auto fixed w-full shadow-sm border-white-300 border-r shadow-white-800 shadow bg-[conic-gradient(from_39deg_at_38%_10%,#a100ff_0_7%,#4d9cff_26%,#0000_26%_96%,_#5c2970_96%_100%),_linear-gradient(to_bottom,_black,_#22062d_85%)] group/sidebar aria-disabled:opacity-50 z-20"
+            class="h-full flex flex-col transition-all duration-300 ease-in-out group-aria-hidden/whole-panel:-left-20 left-0 group-aria-hidden/whole-panel:opacity-0 opacity-100 max-w-20 pointer-events-auto fixed w-full shadow-sm border-white-300 border-r shadow-white-800 shadow bg-[image:conic-gradient(from_39deg_at_38%_10%,#a100ff_0_7%,#4d9cff_26%,#0000_26%_96%,_#5c2970_96%_100%),_linear-gradient(to_bottom,_black,_#22062d_85%)] group/sidebar aria-disabled:opacity-50 z-20"
           >
             <div
               id="menu-button"
@@ -455,7 +457,7 @@
           </div>
           <div
             id="sidebar-expanded"
-            class="group-aria-expanded/whole-panel:pointer-events-auto group-aria-expanded/whole-panel:scale-x-100 group-aria-expanded/whole-panel:left-20 -left-72 origin-left scale-x-75 border-r border-r-white-300 pointer-events-none max-w-64 xs:max-w-xs lg:max-w-sm w-full h-full fixed bg-[conic-gradient(from_220deg_at_60%_75%,_#a100ff_0%_7%_,_#4d9cff_26%,_#0000_26%_96%,_#5c2970_96%_100%),_linear-gradient(to_top,_black_35%,_#22062d_95%)] lg:bg-[conic-gradient(from_230deg_at_50%_68%,_#a100ff_0_7%,_#4d9cff_26%,_#0000_26%_95%,_#5c2970_90%_100%),_linear-gradient(to_top,_black_35%,_#22062d_95%)] transition-all ease-in-out duration-300 z-10 after:content-[''] after:absolute after:w-[91%] after:left-4 lg:after:left-5 after:h-[1px] after:top-[55px] after:bg-white-600 pb-16"
+            class="group-aria-expanded/whole-panel:pointer-events-auto group-aria-expanded/whole-panel:scale-x-100 group-aria-expanded/whole-panel:left-20 -left-72 top-0 origin-left scale-x-75 border-r border-r-white-300 pointer-events-none flex max-w-64 max-w-sm w-[calc(100vw-5rem)] h-full flex-col overflow-hidden fixed bg-[image:conic-gradient(from_220deg_at_60%_75%,_#a100ff_0%_7%_,_#4d9cff_26%,_#0000_26%_96%,_#5c2970_96%_100%),_linear-gradient(to_top,_black_35%,_#22062d_95%)] lg:bg-[image:conic-gradient(from_230deg_at_50%_68%,_#a100ff_0_7%,_#4d9cff_26%,_#0000_26%_95%,_#5c2970_90%_100%),_linear-gradient(to_top,_black_35%,_#22062d_95%)] transition-all ease-in-out duration-300 z-10 after:content-[''] after:absolute after:w-[91%] after:left-4 lg:after:left-5 after:h-[1px] after:top-[55px] after:bg-white-600 pb-16"
           >
             <div
               id="spinner-panel-expanded"
@@ -468,7 +470,7 @@
             </div>
             <div
               id="content-container"
-              class="w-full h-full flex flex-col gap-2 overflow-y-auto mt-[66px] px-4"
+              class="w-full min-h-0 flex-1 flex flex-col gap-2 overflow-y-auto mt-[66px] px-4"
             >
               <div
                 id="content-title-container"
@@ -542,20 +544,20 @@
               disabled=""
               aria-expanded="false"
               id="search-container"
-              class="pointer-events-auto rounded-md h-7 w-7 aria-expanded:w-full max-w-44 xs:aria-expanded:w-full xs:max-w-52 sm:max-w-full sm:aria-expanded:w-56 md:w-64 md:group-aria-expanded/whole-panel:w-64 group-aria-expanded/whole-panel:delay-0 lg:group-aria-expanded/whole-panel:w-80 lg:w-64 relative duration-300 aria-disabled:duration-300 ease-in-out transition-all opacity-100 group/search-container aria-disabled:delay-0 aria-disabled:absolute aria-disabled:invisible aria-disabled:opacity-0 aria-disabled:-translate-x-5"
+              class="pointer-events-auto rounded-md h-7 w-7 aria-expanded:w-44 max-w-44 xs:aria-expanded:w-52 xs:max-w-52 sm:max-w-full sm:aria-expanded:w-60 md:w-64 md:group-aria-expanded/whole-panel:w-64 group-aria-expanded/whole-panel:delay-0 lg:group-aria-expanded/whole-panel:w-80 lg:w-64 relative duration-300 aria-disabled:duration-300 ease-in-out transition-all opacity-100 group/search-container aria-disabled:delay-0 aria-disabled:absolute aria-disabled:invisible aria-disabled:opacity-0 aria-disabled:-translate-x-5"
             >
               <div
                 id="search-container-inside"
                 class="flex outline outline-0 outline-blue-400 items-center w-full rounded-md h-7"
               >
                 <input
-                  class="flex-[0] transition-all duration-150 ease-in group-aria-expanded/search-container:flex-1 md:flex-1 w-0 md:w-full group-aria-expanded/search-container:w-full h-full text-sm font-sans md:px-1 group-aria-expanded/search-container:px-1 rounded-l-md outline-none"
+                  class="flex-[0] transition-all bg-white duration-150 ease-in group-aria-expanded/search-container:flex-1 md:flex-1 w-0 md:w-full group-aria-expanded/search-container:w-full h-full text-sm font-sans md:px-1 group-aria-expanded/search-container:px-1 rounded-l-md outline-none"
                   type="text"
                   id="search"
                 />
                 <div
                   id="search-button"
-                  class="w-7 h-full group relative cursor-pointer rounded-md md:rounded-l-none group-aria-expanded/search-container:rounded-r-md group-aria-expanded/search-container:rounded-l-none md:rounded-r-md flex justify-center items-center bg-white-50 group-aria-expanded/search-container:bg-purple-500 md:bg-purple-500 transition-all ease-in duration-150"
+                  class="pointer-events-auto w-7 h-full group relative cursor-pointer rounded-md md:rounded-l-none group-aria-expanded/search-container:rounded-r-md group-aria-expanded/search-container:rounded-l-none md:rounded-r-md flex justify-center items-center bg-white-50 group-aria-expanded/search-container:bg-purple-500 md:bg-purple-500 transition-all ease-in duration-150"
                   role="button"
                 >
                   <i

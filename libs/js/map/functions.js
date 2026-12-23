@@ -965,7 +965,16 @@ function addHistoricalEventsToSidebar(events) {
 
   $('#content-chosen').attr('aria-disabled', 'true');
 
-  const sortedHtmlEvents = events.map((event) => {
+  const eventList = Array.isArray(events) ? events : [];
+
+  if (!eventList.length) {
+    $('#content-results').empty();
+    $('#content-subtitle-container').removeClass('invisible');
+    $('#content-subtitle').text('0 results');
+    return;
+  }
+
+  const sortedHtmlEvents = eventList.map((event) => {
     const html = renderHistoricalEventItem(event);
 
     const noCoords = event.latitude === null || event.longitude === null;
@@ -984,7 +993,7 @@ function addHistoricalEventsToSidebar(events) {
       </div>`;
   });
 
-  const eventDateFormatted = formatEventDate(events[0]);
+  const eventDateFormatted = formatEventDate(eventList[0]);
 
   if ($('#content-title').text() !== `${eventDateFormatted}`) {
     $('#content-title').text(`${eventDateFormatted}`);

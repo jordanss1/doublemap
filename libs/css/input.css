@@ -1,10 +1,165 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+
+/* Explicitly register the files Tailwind should scan */
+@source "../../index.html";
+@source "../js";
+
+/* Custom theme configuration */
+@theme {
+  /* ----------------------------------------
+     Colours
+  ---------------------------------------- */
+
+  --color-white-50: #f9fbfc;
+  --color-white-100: #f2f4f8;
+  --color-white-200: #e3e7ec;
+  --color-white-300: #d1d6e1;
+  --color-white-400: #bec4d0;
+  --color-white-500: #a3a9b6;
+  --color-white-600: #8e96a3;
+  --color-white-700: #747c8c;
+  --color-white-800: #5a6275;
+  --color-white-900: #3d4758;
+
+  --color-blue-50: #e6f0ff;
+  --color-blue-100: #b3d4ff;
+  --color-blue-200: #80b8ff;
+  --color-blue-300: #4d9cff;
+  --color-blue-400: #1a80ff;
+  --color-blue-500: #0065d1;
+  --color-blue-600: #0050a4;
+  --color-blue-700: #003d77;
+  --color-blue-800: #002a4a;
+  --color-blue-900: #00151d;
+
+  --color-dm_white-50: #1a1f26;
+  --color-dm_white-100: #2a313c;
+  --color-dm_white-200: #3c4754;
+  --color-dm_white-300: #4e5a6b;
+  --color-dm_white-400: #63707e;
+  --color-dm_white-500: #788493;
+  --color-dm_white-600: #8c9baa;
+  --color-dm_white-700: #a0aeb9;
+  --color-dm_white-800: #b4bcc6;
+  --color-dm_white-900: #c8d1d9;
+
+  --color-dm_blue-50: #192735;
+  --color-dm_blue-100: #2c4759;
+  --color-dm_blue-200: #40647c;
+  --color-dm_blue-300: #55738f;
+  --color-dm_blue-400: #68829f;
+  --color-dm_blue-500: #7b91b2;
+  --color-dm_blue-600: #8f9ec6;
+  --color-dm_blue-700: #a3adda;
+  --color-dm_blue-800: #b7bced;
+  --color-dm_blue-900: #caddff;
+
+  /* ----------------------------------------
+     Fonts
+  ---------------------------------------- */
+
+  --font-sans: Lato, Arial, sans-serif;
+  --font-title: Montserrat, Arial, sans-serif;
+  --font-abel: Abel, Arial, sans-serif;
+
+  /* ----------------------------------------
+     Breakpoints
+  ---------------------------------------- */
+
+  --breakpoint-xs: 424px;
+  --breakpoint-sm: 640px;
+  --breakpoint-md: 1024px;
+  --breakpoint-lg: 1280px;
+  --breakpoint-xl: 1920px;
+
+  /* ----------------------------------------
+     Box shadows
+  ---------------------------------------- */
+
+  --shadow-sm: 0 1px 1px rgba(0, 0, 0, 0.15), 0 2px 4px rgba(0, 0, 0, 0.08);
+
+  --shadow-md: 0 4px 8px rgba(0, 0, 0, 0.18), 0 6px 12px rgba(0, 0, 0, 0.1);
+
+  --shadow-lg: 0 8px 16px rgba(0, 0, 0, 0.2), 0 10px 24px rgba(0, 0, 0, 0.12);
+
+  /* ----------------------------------------
+     Animations
+  ---------------------------------------- */
+
+  --animate-start_absolute: startAbsolute 300ms forwards;
+  --animate-end_absolute: endAbsolute 300ms forwards;
+  --animate-wiggle: wiggle 250ms forwards 3;
+
+  @keyframes startAbsolute {
+    0% {
+      position: absolute;
+    }
+    100% {
+      position: relative;
+    }
+  }
+
+  @keyframes endAbsolute {
+    0% {
+      position: relative;
+    }
+    100% {
+      position: absolute;
+    }
+  }
+
+  @keyframes wiggle {
+    0% {
+      transform: translateX(2px);
+      outline: 1px red solid;
+      opacity: 1;
+    }
+    25% {
+      transform: translateX(-2px);
+      outline: 3px red solid;
+      opacity: 1;
+    }
+    50% {
+      transform: translateX(2px);
+      outline: 1px red solid;
+      opacity: 1;
+    }
+    75% {
+      transform: translateX(-2px);
+      outline: 3px red solid;
+      opacity: 1;
+    }
+    100% {
+      transform: translateX(2px);
+      outline: 0px red solid;
+      opacity: 1;
+    }
+  }
+}
+
+@layer base {
+  button:not(:disabled):not([aria-disabled="true"]),
+  [role="button"]:not(:disabled):not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+}
 
 @layer utilities {
   .country_popup .mapboxgl-popup-content {
-    @apply !bg-[conic-gradient(from_15deg_at_82%_10%,#a100ff_0_7%,#4d9cff_26%,#5c2970_26%_32%,_#0000_30%_100%),_linear-gradient(to_left,_black_45%,_#22062d_75%)] !max-w-2xl w-full !text-white-50 !p-4 !shadow-[0px_0px_20px_rgba(100,100,100)_inset,0px_0px_10px_#fff5_!important] !rounded-md;
+    @apply w-full text-white p-4 rounded-md;
+    max-width: 42rem !important;
+    background:
+      conic-gradient(
+        from 15deg at 82% 10%,
+        #a100ff 0 7%,
+        #4d9cff 26%,
+        #5c2970 26% 32%,
+        #0000 30% 100%
+      ),
+      linear-gradient(to left, black 45%, #22062d 75%) !important;
+    box-shadow:
+      0px 0px 20px rgba(100, 100, 100, 0.5) inset,
+      0px 0px 10px #fff5 !important;
   }
 
   .history_country_popup .mapboxgl-popup-content {
@@ -15,50 +170,50 @@
     @apply !border-b-[#080b16] !border-t-[#080b16];
   }
 
-  input[type='range'] {
+  input[type="range"] {
     @apply appearance-none;
   }
-  input[type='range']::-webkit-slider-runnable-track {
-    @apply h-[--active-height,8px] scale-[--scale-track,1]  transition-all duration-100 delay-100  ease-out  rounded-md;
+  input[type="range"]::-webkit-slider-runnable-track {
+    @apply h-[var(--active-height,8px)] scale-[var(--scale-track,1)]  transition-all duration-100 delay-100  ease-out  rounded-md;
     background: var(--track-color);
   }
-  input[type='range']::-webkit-slider-thumb {
-    @apply w-6 h-6 bg-[--color-thumb,#4d9cff] rounded-full relative bottom-2 border-2 border-white-50 shadow-md cursor-pointer transform scale-[--scale-thumb,1] transition-transform duration-200 ease-in-out;
+  input[type="range"]::-webkit-slider-thumb {
+    @apply w-6 h-6 bg-[var(--color-thumb,#4d9cff)] rounded-full relative bottom-2 border-2 border-white-50 shadow-md cursor-pointer transform scale-[var(--scale-thumb,1)] transition-transform duration-200 ease-in-out;
     -webkit-appearance: none;
   }
-  input[type='range']::-webkit-slider-thumb:active {
-    @apply bg-[--color-thumb,#80b8ff] border border-white-300;
+  input[type="range"]::-webkit-slider-thumb:active {
+    @apply bg-[var(--color-thumb,#80b8ff)] border border-white-300;
   }
 
-  input[type='range']::-moz-range-track {
-    @apply h-[--active-height,8px] scale-[--scale-track,1]   transition-all duration-100 delay-100  ease-out  rounded-md;
+  input[type="range"]::-moz-range-track {
+    @apply h-[var(--active-height,8px)] scale-[var(--scale-track,1)]   transition-all duration-100 delay-100  ease-out  rounded-md;
     background: var(--track-color);
   }
-  input[type='range']::-moz-range-thumb {
-    @apply w-6 h-6 bg-[--color-thumb,#4d9cff] rounded-full border-2 border-white-50 shadow-md cursor-pointer 
-    transform scale-[--scale-thumb,1] transition-transform duration-200 ease-in-out;
+  input[type="range"]::-moz-range-thumb {
+    @apply w-6 h-6 bg-[var(--color-thumb,#4d9cff)] rounded-full border-2 border-white-50 shadow-md cursor-pointer
+    transform scale-[var(--scale-thumb,1)] transition-transform duration-200 ease-in-out;
   }
-  input[type='range']::-moz-range-thumb:active {
-    @apply bg-[--color-thumb,#80b8ff] border border-white-300;
+  input[type="range"]::-moz-range-thumb:active {
+    @apply bg-[var(--color-thumb,#80b8ff)] border border-white-300;
   }
 
-  input[type='range']::-ms-track {
-    @apply h-[--active-height,8px] scale-[--scale-track,1]  transition-all duration-100 delay-100  ease-out bg-[--track-color] rounded-md;
+  input[type="range"]::-ms-track {
+    @apply h-[var(--active-height,8px)] scale-[var(--scale-track,1)]  transition-all duration-100 delay-100  ease-out bg-[var(--track-color)] rounded-md;
     border-color: transparent;
     color: transparent;
     background: var(--track-color);
   }
-  input[type='range']::-ms-fill-lower {
+  input[type="range"]::-ms-fill-lower {
     @apply bg-gray-300 rounded-lg;
   }
-  input[type='range']::-ms-fill-upper {
+  input[type="range"]::-ms-fill-upper {
     @apply bg-gray-300 rounded-lg;
   }
-  input[type='range']::-ms-thumb {
-    @apply w-6 h-6 bg-[--color-thumb,#4d9cff] rounded-full border-2 border-white-50 shadow-md cursor-pointer 
-    transform scale-[--scale-thumb,1] transition-transform duration-200 ease-in-out;
+  input[type="range"]::-ms-thumb {
+    @apply w-6 h-6 bg-[var(--color-thumb,#4d9cff)] rounded-full border-2 border-white-50 shadow-md cursor-pointer
+    transform scale-[var(--scale-thumb,1)] transition-transform duration-200 ease-in-out;
   }
-  input[type='range']::-ms-thumb:active {
-    @apply bg-[--color-thumb,#80b8ff] border border-white-300;
+  input[type="range"]::-ms-thumb:active {
+    @apply bg-[var(--color-thumb,#80b8ff)] border border-white-300;
   }
 }

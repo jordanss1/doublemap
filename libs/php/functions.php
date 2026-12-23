@@ -349,83 +349,161 @@
 
     function sanitizeJsonResponse(string $response): string {
         $response = trim($response);
-        
+
+        $response = preg_replace('/^```(?:json)?\s*/i', '', $response);
+        $response = preg_replace('/\s*```$/', '', $response);
+        $response = trim($response);
+
+        if ($response === '') {
+            return '';
+        }
+
         if ($response[0] !== '[') {
             $response = '[' . $response;
         }
         if (substr($response, -1) !== ']') {
             $response .= ']';
         }
-        
-        $response = preg_replace('/}\]\[{\s*/', '},{', $response);
-        
+
+        $response = preg_replace('/\}\]\[\{\s*/', '},{', $response);
+
         $response = str_replace("'", '"', $response);
-        
+
         $response = preg_replace('/,\s*([\]}])/m', '$1', $response);
-        
+
         $response = preg_replace('/([{,])(\s*)(\w+):/', '$1"$3":', $response);
-        
+
         return $response;
     }
 
     function requestCoordsFromGPT ($prompt) {
+        $apiKey = $_ENV['OPEN_AI_KEY'] ?? '';
+
+        if ($apiKey === '') {
+            return ['error' => 'OpenAI API key is not configured'];
+        }
+
         $data = [
-            'model' => 'gpt-4-turbo',
+            'model' => $_ENV['OPEN_AI_MODEL'] ?? 'gpt-6-luna',
             'messages' => [
                 ['role' => 'developer', 'content' => 'You are an expert geographer who provides the most accurate latitude and longitude coordinates for historical events. Think before answering.'],
                 ['role' => 'user', 'content' => $prompt],
             ],
+            'reasoning_effort' => 'none',
             'temperature' => 0.2,
-            'stream' => true, 
-
+            'stream' => true,
         ];
 
         $ch = curl_init('https://api.openai.com/v1/chat/completions');
 
+        if (!$ch) {
+            return ['error' => 'Unable to initialize OpenAI request'];
+        }
+
         curl_setopt($ch, CURLOPT_POST, true);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, false);
+        curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 10);
+        curl_setopt($ch, CURLOPT_TIMEOUT, 60);
         curl_setopt($ch, CURLOPT_HTTPHEADER, [
-            'Authorization: Bearer ' . $_ENV['OPEN_AI_KEY'],
+            'Authorization: Bearer ' . $apiKey,
             'Content-Type: application/json',
         ]);
-        
         curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
 
-        $fullResponse = ''; 
+        $fullResponse = '';
 
-        curl_setopt($ch, CURLOPT_WRITEFUNCTION, function($ch, $chunk) use (&$fullResponse) {
-            $fullResponse .= $chunk; 
-            return strlen($chunk); 
+        curl_setopt($ch, CURLOPT_WRITEFUNCTION, function ($ch, $chunk) use (&$fullResponse) {
+            $fullResponse .= $chunk;
+            return strlen($chunk);
         });
 
         curl_exec($ch);
 
-        if (curl_errno($ch)) {
-            $error = curl_error($ch);
-            curl_close($ch);
-            return ['error' => $error];
-        }
-
+        $curlErrno = curl_errno($ch);
+        $curlError = curl_error($ch);
+        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         curl_close($ch);
 
-        $lines = explode("\n", $fullResponse);
+        if ($curlErrno) {
+            return ['error' => 'OpenAI request failed: ' . $curlError];
+        }
+
+        $fullResponse = trim($fullResponse);
+
+        if ($fullResponse === '') {
+            return ['error' => 'OpenAI API returned an empty response (HTTP ' . $httpCode . ')'];
+        }
+
         $extractedContent = [];
+        $lines = preg_split('/\r\n|\r|\n/', $fullResponse);
+        $sawStreamEvent = false;
 
         foreach ($lines as $line) {
-            if (preg_match('/^data: (\{.*\})$/', $line, $matches)) {
-                $jsonStr = $matches[1];
-                $jsonData = json_decode($jsonStr, true);
-                
-                if ($jsonData && isset($jsonData['choices'][0]['delta']['content'])) {
-                    $content = $jsonData['choices'][0]['delta']['content'];
-                    $extractedContent[] = $content;
+            $line = trim($line);
+
+            if (!str_starts_with($line, 'data:')) {
+                continue;
+            }
+
+            $sawStreamEvent = true;
+            $jsonStr = trim(substr($line, 5));
+
+            if ($jsonStr === '' || $jsonStr === '[DONE]') {
+                continue;
+            }
+
+            $jsonData = json_decode($jsonStr, true);
+
+            if (!is_array($jsonData)) {
+                continue;
+            }
+
+            if (isset($jsonData['error'])) {
+                $message = is_array($jsonData['error'])
+                    ? ($jsonData['error']['message'] ?? json_encode($jsonData['error']))
+                    : $jsonData['error'];
+                return ['error' => 'OpenAI API error: ' . $message];
+            }
+
+            if (isset($jsonData['choices'][0]['delta']['content']) && is_string($jsonData['choices'][0]['delta']['content'])) {
+                $extractedContent[] = $jsonData['choices'][0]['delta']['content'];
+            }
+        }
+
+        if (!$sawStreamEvent) {
+            $decodedResponse = json_decode($fullResponse, true);
+
+            if (is_array($decodedResponse)) {
+                if (isset($decodedResponse['error'])) {
+                    $message = is_array($decodedResponse['error'])
+                        ? ($decodedResponse['error']['message'] ?? json_encode($decodedResponse['error']))
+                        : $decodedResponse['error'];
+                    return ['error' => 'OpenAI API error: ' . $message];
+                }
+
+                if (isset($decodedResponse['choices'][0]['message']['content']) && is_string($decodedResponse['choices'][0]['message']['content'])) {
+                    $extractedContent[] = $decodedResponse['choices'][0]['message']['content'];
                 }
             }
         }
 
-        $fullResponse = implode("", $extractedContent);
+        if ($httpCode < 200 || $httpCode >= 300) {
+            return ['error' => 'OpenAI API returned HTTP ' . $httpCode];
+        }
 
-        return decodeResponse(sanitizeJsonResponse($fullResponse));
+        $content = trim(implode('', $extractedContent));
+
+        if ($content === '') {
+            return ['error' => 'OpenAI API returned no coordinate content'];
+        }
+
+        $sanitizedResponse = sanitizeJsonResponse($content);
+
+        if ($sanitizedResponse === '') {
+            return ['error' => 'OpenAI returned an empty JSON response'];
+        }
+
+        return decodeResponse($sanitizedResponse);
     }
 
     global $wikipedia_db;
@@ -441,52 +519,67 @@
                             ELSE gpt_retries + 1
                         END
                         WHERE title = :title AND event_year = :event_year";
-            
-            $stmt = $wikipedia_db->prepare($query);
 
-            stmtErrorCheck($stmt, $wikipedia_db, true);
+            try {
+                $stmt = $wikipedia_db->prepare($query);
+                if (!$stmt) {
+                    error_log('Failed to prepare gpt_retries update: ' . json_encode($wikipedia_db->errorInfo()));
+                } else {
+                    foreach ($failedEvents as $event) {
+                        $params = [
+                            ':title' => $event['title'],
+                            ':event_year' => $event['event_year'],
+                        ];
 
-            foreach ($failedEvents as $event) {
-                $params = [
-                    ':title' => $event['title'],
-                    ':event_year' => $event['event_year'],
-                ];
-
-                try {
-                    $stmt->execute($params);
-                } catch (PDOException $e) {
-                    retryFailedDBExecution($stmt, $params);
+                        try {
+                            $stmt->execute($params);
+                        } catch (Throwable $e) {
+                            error_log('Failed to update gpt_retries for "' . $event['title'] . '": ' . $e->getMessage());
+                            retryFailedDBExecution($stmt, $params);
+                        }
+                    }
                 }
+            } catch (Throwable $e) {
+                error_log('Failed to set up gpt_retries update: ' . $e->getMessage());
             }
         }
 
         if (count($completedEvents)) {
             $query = "UPDATE events SET latitude = :latitude, longitude = :longitude WHERE title = :title AND event_date = :event_date";
 
-            $stmt = $wikipedia_db->prepare($query);
-
-            stmtErrorCheck($stmt, $wikipedia_db, true);
-
-            foreach ($completedEvents as $event) {
-                if (isset($event['latitude']) && isset($event['longitude'])) {
-                    $params = [
-                        ':latitude' => $event['latitude'],
-                        ':longitude' => $event['longitude'],
-                        ':title' => $event['title'],
-                        ':event_date' => $event['event_date'],
-                    ];
-                    try {
-                        $stmt->execute($params);
-                    } catch (PDOException $e) {
-                        retryFailedDBExecution($stmt, $params);
+            try {
+                $stmt = $wikipedia_db->prepare($query);
+                if (!$stmt) {
+                    error_log('Failed to prepare coordinate update: ' . json_encode($wikipedia_db->errorInfo()));
+                } else {
+                    foreach ($completedEvents as $event) {
+                        if (isset($event['latitude']) && isset($event['longitude']) &&
+                            is_numeric($event['latitude']) && is_numeric($event['longitude']) &&
+                            (float)$event['latitude'] >= -90 && (float)$event['latitude'] <= 90 &&
+                            (float)$event['longitude'] >= -180 && (float)$event['longitude'] <= 180) {
+                            $params = [
+                                ':latitude' => $event['latitude'],
+                                ':longitude' => $event['longitude'],
+                                ':title' => $event['title'],
+                                ':event_date' => $event['event_date'],
+                            ];
+                            try {
+                                $stmt->execute($params);
+                            } catch (Throwable $e) {
+                                error_log('Failed to update coordinates for "' . $event['title'] . '": ' . $e->getMessage());
+                                retryFailedDBExecution($stmt, $params);
+                            }
+                        }
                     }
                 }
+            } catch (Throwable $e) {
+                error_log('Failed to set up coordinate update: ' . $e->getMessage());
             }
         }
     }
 
     function requestCoordsWithEvents ($events) {
-        $eventBatches = array_chunk($events, 5);
+        $eventBatches = array_chunk($events, 10);
 
         $completedEvents = [];
         $failedEvents = [];
@@ -504,21 +597,42 @@
 
             $arrayOfCoords = requestCoordsFromGPT($prompt);
 
-            if (isset($arrayOfCoords['error'])) {
-                $completedEvents = array_merge($completedEvents, $eventBatch);
+            if (!is_array($arrayOfCoords) || isset($arrayOfCoords['error'])) {
+                error_log('OpenAI coordinates request failed: ' . json_encode($arrayOfCoords));
+                $failedEvents = $eventBatch;
+                updateEventsInDB($failedEvents, $completedEvents);
                 continue;
             }
 
             foreach ($eventBatch as $index => $event) {
-                if (!isset($arrayOfCoords[$index])  || 
-                !is_numeric($arrayOfCoords[$index]['lat']) || 
-                !is_numeric($arrayOfCoords[$index]['long'])) {
+                if (
+                    !isset($arrayOfCoords[$index]) ||
+                    !is_array($arrayOfCoords[$index]) ||
+                    !isset($arrayOfCoords[$index]['lat'], $arrayOfCoords[$index]['long']) ||
+                    !is_numeric($arrayOfCoords[$index]['lat']) ||
+                    !is_numeric($arrayOfCoords[$index]['long'])
+                ) {
                     $failedEvents[] = $event;
                     continue;
                 }
 
-                $event['latitude'] = (float)$arrayOfCoords[$index]['lat'];
-                $event['longitude'] = (float)$arrayOfCoords[$index]['long'];
+                $latitude = (float)$arrayOfCoords[$index]['lat'];
+                $longitude = (float)$arrayOfCoords[$index]['long'];
+
+                if (
+                    !is_finite($latitude) ||
+                    !is_finite($longitude) ||
+                    $latitude < -90 ||
+                    $latitude > 90 ||
+                    $longitude < -180 ||
+                    $longitude > 180
+                ) {
+                    $failedEvents[] = $event;
+                    continue;
+                }
+
+                $event['latitude'] = $latitude;
+                $event['longitude'] = $longitude;
 
                 $completedEvents[] = $event;
             }

@@ -447,6 +447,20 @@ async function createMarkersFromHistoricalEvents(data) {
   for (const event of data) {
     if (event.latitude == null || event.longitude == null) continue;
 
+    const latitude = Number(event.latitude);
+    const longitude = Number(event.longitude);
+
+    if (
+      !Number.isFinite(latitude) ||
+      !Number.isFinite(longitude) ||
+      latitude < -90 ||
+      latitude > 90 ||
+      longitude < -180 ||
+      longitude > 180
+    ) {
+      continue;
+    }
+
     const imageSource = event.thumbnail
       ? await loadImageManually(event.thumbnail)
       : 'libs/css/assets/history-fallback.jpg';
@@ -496,13 +510,17 @@ async function createMarkersFromHistoricalEvents(data) {
       changeYearAndMapEvent(selectedHistoricalEvent);
     });
 
-    const marker = new mapboxgl.Marker({
-      element: markerElement.firstElementChild,
-    })
-      .setLngLat([event.longitude, event.latitude])
-      .addTo(map);
+    try {
+      const marker = new mapboxgl.Marker({
+        element: markerElement.firstElementChild,
+      })
+        .setLngLat([longitude, latitude])
+        .addTo(map);
 
-    historyMarkerGroup.push(marker);
+      historyMarkerGroup.push(marker);
+    } catch (err) {
+      console.error('Unable to add historical event marker:', err);
+    }
   }
 }
 
@@ -591,15 +609,27 @@ async function getWikipediaEvents(day, month) {
         setLayerVisibility('chosen-country-fill', 'none');
         setLayerVisibility('chosen-country-line', 'none');
       } catch (err) {
-        const { data } = await $.ajax({
-          url: `/api/wikipedia/events?action=fetch&day=${day}&month=${month}`,
-          method: 'GET',
-          dataType: 'json',
-        });
+        console.error('Unable to update historical event coordinates:', err);
 
-        addHistoricalEventsToSidebar(data);
+        let fallbackData = historicalEvents;
 
-        historicalEvents = data;
+        try {
+          const { data } = await $.ajax({
+            url: `/api/wikipedia/events?action=fetch&day=${day}&month=${month}`,
+            method: 'GET',
+            dataType: 'json',
+          });
+
+          if (Array.isArray(data) && data.length) {
+            fallbackData = data;
+          }
+        } catch (fallbackErr) {
+          console.error('Unable to reload historical events:', fallbackErr);
+        }
+
+        addHistoricalEventsToSidebar(fallbackData);
+
+        historicalEvents = fallbackData;
 
         await new Promise((resolve) => setTimeout(() => resolve(), 500));
 
@@ -609,7 +639,7 @@ async function getWikipediaEvents(day, month) {
           duration: 2000,
         });
 
-        await createMarkersFromHistoricalEvents(data);
+        await createMarkersFromHistoricalEvents(fallbackData);
       }
     }
   } catch (err) {
