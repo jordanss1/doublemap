@@ -1701,13 +1701,15 @@ function removeAllButtons(disable) {
   $('#top-panel').attr('aria-disabled', `${disable}`);
 }
 
-async function animateFog(startProps, endProps, duration) {
+async function animateFog(startProps, endProps, duration = 1500) {
   return new Promise((resolve) => {
     const startTime = performance.now();
+    const safeDuration =
+      Number.isFinite(duration) && duration > 0 ? duration : 1500;
 
     function animate(currentTime) {
       const elapsedTime = currentTime - startTime;
-      const progress = Math.min(elapsedTime / duration, 1);
+      const progress = Math.min(elapsedTime / safeDuration, 1);
 
       const currentProps = {};
       for (const key in endProps) {
@@ -1718,19 +1720,24 @@ async function animateFog(startProps, endProps, duration) {
               ? startArray[index]
               : undefined;
 
-            if (typeof startValue !== 'number') {
+            if (!Number.isFinite(startValue)) {
               startValue = key === 'range' ? [0.5, 10][index] : endValue;
+            }
+
+            if (!Number.isFinite(startValue) || !Number.isFinite(endValue)) {
+              return endValue;
             }
 
             return startValue + (endValue - startValue) * progress;
           });
         } else if (typeof endProps[key] === 'number') {
-          const startValue =
-            typeof startProps?.[key] === 'number'
-              ? startProps[key]
-              : endProps[key];
+          const startValue = Number.isFinite(startProps?.[key])
+            ? startProps[key]
+            : endProps[key];
           currentProps[key] =
-            startValue + (endProps[key] - startValue) * progress;
+            Number.isFinite(startValue) && Number.isFinite(endProps[key])
+              ? startValue + (endProps[key] - startValue) * progress
+              : endProps[key];
         } else {
           currentProps[key] = endProps[key];
         }

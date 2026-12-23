@@ -1037,7 +1037,7 @@ async function changeHistoryMode(map, enabled) {
     let { url } = styles.find(({ name }) => name === currentBaseLayer);
 
     if (previousFog) {
-      await animateFog(historyFog, previousFog);
+      await animateFog(historyFog, previousFog, 1500);
     }
 
     try {
