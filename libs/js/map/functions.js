@@ -1737,11 +1737,22 @@ async function animateFog(startProps, endProps, duration) {
       for (const key in endProps) {
         if (Array.isArray(endProps[key])) {
           currentProps[key] = endProps[key].map((endValue, index) => {
-            const startValue = startProps[key][index];
+            const startArray = startProps?.[key];
+            let startValue = Array.isArray(startArray)
+              ? startArray[index]
+              : undefined;
+
+            if (typeof startValue !== 'number') {
+              startValue = key === 'range' ? [0.5, 10][index] : endValue;
+            }
+
             return startValue + (endValue - startValue) * progress;
           });
         } else if (typeof endProps[key] === 'number') {
-          const startValue = startProps[key];
+          const startValue =
+            typeof startProps?.[key] === 'number'
+              ? startProps[key]
+              : endProps[key];
           currentProps[key] =
             startValue + (endProps[key] - startValue) * progress;
         } else {
