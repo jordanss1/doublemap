@@ -15,7 +15,7 @@
 
     [$path, $queriesFormatted] = parsePathAndQueryString($parsedUrl);
 
-    function apiCallAttempts($url) {
+    function apiCallAttempts($url, $endOnError = true) {
         $retryLimit = 2;
         $attempt = 0;
         $response = null;
@@ -29,9 +29,13 @@
             }
 
             if ($attempt === $retryLimit) {
-                http_response_code(500);
-                echo json_encode($response);
-                exit;
+                if ($endOnError) {
+                    http_response_code(500);
+                    echo json_encode($response);
+                    exit;
+                }
+
+                return $response;
             }
 
             sleep(2);
@@ -176,13 +180,46 @@
 
         enforceRateLimit('wikipedia_events', 60, 60);
 
-        $url = "https://api.wikimedia.org/feed/v1/wikipedia/en/onthisday/events/$month/$day";
+        $monthPadded = sprintf('%02d', $month);
+        $dayPadded = sprintf('%02d', $day);
+        $eventUrls = [
+            "https://api.wikimedia.org/feed/v1/wikipedia/en/onthisday/events/$monthPadded/$dayPadded",
+            "https://en.wikipedia.org/api/rest_v1/feed/onthisday/events/$monthPadded/$dayPadded",
+        ];
 
-        $wikipediaEventsResponse = decodeResponse(apiCallAttempts($url));
+        $wikipediaEventsResponse = null;
 
-        if (isset($wikipediaEventsResponse['error'])) {
-            http_response_code(500);
-            echo json_encode($wikipediaEventsResponse);
+        foreach ($eventUrls as $url) {
+            $rawResponse = apiCallAttempts($url, false);
+
+            if (is_array($rawResponse) && isset($rawResponse['error'])) {
+                $candidate = $rawResponse;
+            } else {
+                $candidate = decodeResponse($rawResponse);
+            }
+
+            if (
+                is_array($candidate) &&
+                !isset($candidate['error']) &&
+                isset($candidate['events']) &&
+                is_array($candidate['events'])
+            ) {
+                $wikipediaEventsResponse = $candidate;
+                break;
+            }
+
+            $wikipediaEventsResponse = $candidate;
+            error_log('Wikipedia events request failed for ' . $url . ': ' . json_encode($candidate));
+        }
+
+        if (
+            !is_array($wikipediaEventsResponse) ||
+            isset($wikipediaEventsResponse['error']) ||
+            !isset($wikipediaEventsResponse['events']) ||
+            !is_array($wikipediaEventsResponse['events'])
+        ) {
+            http_response_code(502);
+            echo json_encode(['error' => 'Wikipedia events unavailable', 'details' => 'Problem retrieving events, please try again']);
             exit;
         }
 

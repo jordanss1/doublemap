@@ -252,7 +252,7 @@ mapPromise.then((map) => {
 
     addMarkersSourceAndLayer([poi]);
 
-    map.setLayoutProperty("modern-markers-layer", "visibility", "visible");
+    setLayerVisibility('modern-markers-layer', 'visible');
 
     map.moveLayer("modern-markers-layer");
 
@@ -474,10 +474,6 @@ mapPromise.then((map) => {
     const nextIndex = currentIndex === 0 ? 1 : 0;
 
     try {
-      map.setStyle(styles[nextIndex].url, {
-        diff: true,
-      });
-
       currentBaseLayer = styles[nextIndex].name;
 
       localStorage.setItem(
@@ -485,30 +481,35 @@ mapPromise.then((map) => {
         JSON.stringify(currentBaseLayer),
       );
 
-      map.once("style.load", async () => {
-        const currentPoiLayer =
-          currentPoiCategory === "default" ? "default-pois" : "chosen-pois";
-
-        if (chosenCountryISO) {
-          setTimeout(() => {
-            map.setFeatureState(
-              {
-                source: "country-borders",
-                sourceLayer: "country_bordersgeo",
-                id: chosenCountryISO,
-              },
-              { chosen: true },
-            );
-          }, 500);
-        }
-
-        if (zoom >= 9 && currentPois) {
-          addPoiSourceAndLayer(currentPois, currentPoiLayer);
-        }
+      const styleLoaded = await setMapStyleAndWait(styles[nextIndex].url, {
+        diff: false,
       });
+
+      if (!styleLoaded) {
+        throw new Error("Map style failed to load");
+      }
+
+      const currentPoiLayer =
+        currentPoiCategory === "default" ? "default-pois" : "chosen-pois";
+
+      if (chosenCountryISO) {
+        setTimeout(() => {
+          setFeatureStateSafe(
+            {
+              source: "country-borders",
+              sourceLayer: "country_bordersgeo",
+              id: chosenCountryISO,
+            },
+            { chosen: true },
+          );
+        }, 500);
+      }
+
+      if (zoom >= 9 && currentPois) {
+        addPoiSourceAndLayer(currentPois, currentPoiLayer);
+      }
     } catch (err) {
-      // make notification message
-      console.log(err);
+      console.error(err);
     } finally {
       disableAllButtons = false;
       disableMapInteraction(false);
@@ -590,10 +591,6 @@ mapPromise.then((map) => {
           $("#history-year").attr("aria-disabled", "true");
           $("#history-year").addClass("animate-end_absolute");
 
-          if (isDaySliderEnabled) {
-            $("#history-container").removeClass("h-30");
-            $("#history-container").addClass("h-20");
-          }
 
           disableAllButtons = false;
           disableMapInteraction(false);
@@ -930,7 +927,8 @@ async function changeHistoryMode(map, enabled) {
     $("#content-chosen").attr("aria-disabled", "true");
     changePanelSpinners(false);
     removeAllButtons(true);
-    const previousFog = map.getFog();
+    previousFog = map.getFog();
+    const previousHistoryMode = historyMode;
 
     if (zoom !== 2.5 && centeredIncorrect) {
       await flyToPromise({
@@ -953,51 +951,59 @@ async function changeHistoryMode(map, enabled) {
 
       await animateFog(previousFog, historyFog, 1500);
 
-      map.setStyle(styleJson);
+      historyMode = true;
+      const styleLoaded = await setMapStyleAndWait(styleJson, { diff: false });
 
-      map.once("style.load", async () => {
-        historyMode = true;
-        localStorage.setItem("historyMode", JSON.stringify(true));
+      if (!styleLoaded) {
+        throw new Error("History style failed to load");
+      }
 
-        $("#category-panel > *").attr("aria-checked", "false");
+      localStorage.setItem("historyMode", JSON.stringify(true));
 
-        map.setLayoutProperty("chosen-pois", "visibility", "none");
+      $("#category-panel > *").attr("aria-checked", "false");
 
-        map.setLayoutProperty("default-pois", "visibility", "none");
-        map.setLayoutProperty("modern-markers-layer", "visibility", "none");
+      setLayerVisibility("chosen-pois", "none");
+      setLayerVisibility("default-pois", "none");
+      setLayerVisibility("modern-markers-layer", "none");
 
-        if (map.getSource("markers-source")) {
-          map.getSource("markers-source").setData({
-            type: "FeatureCollection",
-            features: [],
-          });
-        }
+      if (map.getSource("markers-source")) {
+        map.getSource("markers-source").setData({
+          type: "FeatureCollection",
+          features: [],
+        });
+      }
 
-        map.loadImage(
-          "https://docs.mapbox.com/mapbox-gl-js/assets/custom_marker.png",
-          (error, image) => {
-            if (error) throw error;
+      map.loadImage(
+        "https://docs.mapbox.com/mapbox-gl-js/assets/custom_marker.png",
+        (error, image) => {
+          if (error) {
+            console.error("Unable to load custom marker image:", error);
+            return;
+          }
 
+          if (!map.hasImage("custom-marker")) {
             map.addImage("custom-marker", image);
-          },
-        );
+          }
+        },
+      );
 
-        clearSidebarContent();
-        changeSelectedSidebarItem(false);
+      clearSidebarContent();
+      changeSelectedSidebarItem(false);
 
-        pausingPoiSearch(true);
+      pausingPoiSearch(true);
 
-        map.filterByDate("2013-01-01");
-        await applyCountryLayers();
-        applyHistoryStyles();
+      map.filterByDate("2013-01-01");
+      await applyCountryLayers();
+      applyHistoryStyles();
+      updateChosenCountryState();
 
-        setTimeout(() => {
-          applyHistoryHtml(enabled);
-          disableMapInteraction(false);
-        }, 2000);
-      });
+      setTimeout(() => {
+        applyHistoryHtml(true);
+        disableMapInteraction(false);
+      }, 2000);
     } catch (err) {
-      console.log(err);
+      console.error(err);
+      historyMode = previousHistoryMode;
       disableMapInteraction(false);
     } finally {
       disableAllButtons = false;
@@ -1015,6 +1021,7 @@ async function changeHistoryMode(map, enabled) {
     disableMapInteraction(true);
     changePanelSpinners(false);
     removeAllButtons(true);
+    const previousHistoryMode = historyMode;
 
     if (zoom !== 1.5 || centeredIncorrect) {
       await flyToPromise({
@@ -1029,40 +1036,44 @@ async function changeHistoryMode(map, enabled) {
 
     let { url } = styles.find(({ name }) => name === currentBaseLayer);
 
-    await animateFog(historyFog, previousFog);
+    if (previousFog) {
+      await animateFog(historyFog, previousFog);
+    }
 
     try {
-      map.setStyle(url, {
-        diff: true,
-      });
+      historyMode = false;
+      const styleLoaded = await setMapStyleAndWait(url, { diff: false });
 
-      map.once("style.load", async () => {
-        historyMode = false;
-        localStorage.setItem("historyMode", JSON.stringify(false));
+      if (!styleLoaded) {
+        throw new Error("Base style failed to load");
+      }
 
-        setTimeout(() => {
-          applyHistoryHtml(enabled);
-          disableMapInteraction(false);
-        }, 1500);
+      localStorage.setItem("historyMode", JSON.stringify(false));
 
-        map.setLayoutProperty("modern-markers-layer", "visibility", "visible");
+      setTimeout(() => {
+        applyHistoryHtml(false);
+        disableMapInteraction(false);
+      }, 1500);
 
-        if (map.getSource("markers-source")) {
-          map.getSource("markers-source").setData({
-            type: "FeatureCollection",
-            features: [],
-          });
-        }
+      setLayerVisibility("modern-markers-layer", "visible");
 
-        clearSidebarContent();
-        changeSelectedSidebarItem(false);
+      if (map.getSource("markers-source")) {
+        map.getSource("markers-source").setData({
+          type: "FeatureCollection",
+          features: [],
+        });
+      }
 
-        map.setLayoutProperty("default-pois", "visibility", "visible");
-        currentPoiCategory = "default";
-        pausingPoiSearch(false);
-      });
+      clearSidebarContent();
+      changeSelectedSidebarItem(false);
+
+      setLayerVisibility("default-pois", "visible");
+      currentPoiCategory = "default";
+      pausingPoiSearch(false);
+      updateChosenCountryState();
     } catch (err) {
-      console.log(err);
+      console.error(err);
+      historyMode = previousHistoryMode;
       disableMapInteraction(false);
     } finally {
       removeAllButtons(false);

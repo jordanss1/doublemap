@@ -109,7 +109,11 @@
     function addEventsToDB ($events) {
         global $wikipedia_db;
 
-        $query = "INSERT INTO events (title, event_date, event_day, event_month, event_year, latitude, longitude, thumbnail, thumbnail_width, thumbnail_height) 
+        if (!count($events)) {
+            return;
+        }
+
+        $query = "INSERT IGNORE INTO events (title, event_date, event_day, event_month, event_year, latitude, longitude, thumbnail, thumbnail_width, thumbnail_height)
         VALUES ";
 
         $values = [];
@@ -136,13 +140,19 @@
 
         stmtErrorCheck($stmt, $wikipedia_db, true);
 
-        $result = $stmt->execute($values);
+        try {
+            $result = $stmt->execute($values);
+        } catch (PDOException $e) {
+            error_log('Wikipedia events insert error: ' . $e->getMessage());
+            $result = false;
+        }
 
         if (!$result) {
             $error = $stmt->errorInfo();
+            error_log('Wikipedia events insert error info: ' . json_encode($error));
 
             http_response_code(500);
-            echo json_encode(["error" => "SQL has failed inserting wikipedia events: $error[2]", "details" => "Problem retrieving events try again"]);
+            echo json_encode(["error" => "SQL has failed inserting wikipedia events", "details" => "Problem retrieving events try again"]);
             exit;
         }
     }

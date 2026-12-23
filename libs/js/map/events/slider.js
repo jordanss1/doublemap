@@ -17,8 +17,6 @@ mapPromise.then((map) => {
 
     $('#day-slider-container-lg').attr('aria-disabled', 'true');
     $('#day-slider-container-sm').attr('aria-disabled', 'true');
-    $('#history-container').removeClass('h-20').removeClass('h-30');
-    $('#history-container').addClass('h-10');
     $('#history-date-container').attr('aria-disabled', 'true');
     $('#history-date-container').addClass('animate-end_absolute');
     $('#history-year').attr('aria-disabled', 'true');
@@ -49,7 +47,6 @@ mapPromise.then((map) => {
 
       $('#day-slider-container-lg').attr('aria-disabled', 'false');
       $('#day-slider-container-sm').attr('aria-disabled', 'false');
-      $('#history-container').removeClass('h-10');
 
       if (selectedHistoricalEvent) {
         const { event_year } = selectedHistoricalEvent;
@@ -58,11 +55,9 @@ mapPromise.then((map) => {
           event_year < 0 ? `${Math.abs(event_year)} BC` : `${event_year}`;
 
         $('#history-year').text(formattedYear);
-        $('#history-container').addClass('h-30');
         $('#history-year').attr('aria-disabled', 'false');
         $('#history-year').removeClass('animate-end_absolute');
       } else {
-        $('#history-container').addClass('h-20');
         $('#history-year').attr('aria-disabled', 'true');
         $('#history-year').addClass('animate-end_absolute');
       }
@@ -218,9 +213,6 @@ mapPromise.then((map) => {
       if (window.innerWidth <= 640) {
         $('#day-slider-container-lg').attr('aria-disabled', 'true');
         $('#day-slider-container-sm').attr('aria-disabled', 'true');
-        $('#history-container').removeClass('h-20');
-        $('#history-container').removeClass('h-30');
-        $('#history-container').addClass('h-10');
         $('#history-date-container').attr('aria-disabled', 'true');
         $('#history-date-container').addClass('animate-end_absolute');
         $('#history-year').attr('aria-disabled', 'true');
@@ -559,10 +551,10 @@ async function getWikipediaEvents(day, month) {
 
       await createMarkersFromHistoricalEvents(data);
 
-      map.setLayoutProperty('hovered-country-fill', 'visibility', 'none');
-      map.setLayoutProperty('hovered-country-line', 'visibility', 'none');
-      map.setLayoutProperty('chosen-country-fill', 'visibility', 'none');
-      map.setLayoutProperty('chosen-country-line', 'visibility', 'none');
+      setLayerVisibility('hovered-country-fill', 'none');
+      setLayerVisibility('hovered-country-line', 'none');
+      setLayerVisibility('chosen-country-fill', 'none');
+      setLayerVisibility('chosen-country-line', 'none');
     }
 
     if (complete === false) {
@@ -593,10 +585,10 @@ async function getWikipediaEvents(day, month) {
 
         await createMarkersFromHistoricalEvents(data);
 
-        map.setLayoutProperty('hovered-country-fill', 'visibility', 'none');
-        map.setLayoutProperty('hovered-country-line', 'visibility', 'none');
-        map.setLayoutProperty('chosen-country-fill', 'visibility', 'none');
-        map.setLayoutProperty('chosen-country-line', 'visibility', 'none');
+        setLayerVisibility('hovered-country-fill', 'none');
+        setLayerVisibility('hovered-country-line', 'none');
+        setLayerVisibility('chosen-country-fill', 'none');
+        setLayerVisibility('chosen-country-line', 'none');
       } catch (err) {
         const { data } = await $.ajax({
           url: `/api/wikipedia/events?action=fetch&day=${day}&month=${month}`,
