@@ -1,3 +1,38 @@
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (character) => {
+    switch (character) {
+      case '&':
+        return '&amp;';
+      case '<':
+        return '&lt;';
+      case '>':
+        return '&gt;';
+      case '"':
+        return '&quot;';
+      case "'":
+        return '&#39;';
+      default:
+        return character;
+    }
+  });
+}
+
+function safeUrl(value, fallback = '') {
+  if (typeof value !== 'string') return fallback;
+
+  const url = value.trim();
+
+  if (/^(https?:\/\/|\/\/|\/|\.\/|libs\/|assets\/)/i.test(url)) {
+    return url;
+  }
+
+  return fallback;
+}
+
+function escapeUrl(value, fallback = '') {
+  return escapeHtml(safeUrl(value, fallback));
+}
+
 /// <reference path="../jquery.js" />
 
 let currentBaseLayer =
@@ -234,8 +269,8 @@ const createModernCountryPopup = async (countryInfo) => {
           <div class='flex flex-col gap-2'>
            <div class='grid grid-cols-[repeat(auto-fit,_minmax(250px,_1fr))] md:mt-3 mt-6 transition-all duration-300 gap-2 items-center'>
               <div id='country-image-button' title='Change country photo' aria-label='Change country photo' role='button'  aria-hidden='true' class='flex border-r-2  border-b-2 p-2 aspect-[2/1] h-full overflow-hidden w-full self-start relative rounded-bl-none rounded-br-md rounded-tr-none border-white-50 group/button'>
-                  <img id='country-flag' alt="${flag.description || "Country flag"}" src="${
-                    flag.url_svg ?? flag.url_png
+                  <img id='country-flag' alt="${escapeHtml(flag.description || "Country flag")}" src="${
+                    escapeUrl(flag.url_svg ?? flag.url_png)
                   }" class=' w-full translate-x-4 object-contain delay-0 opacity-0 group-aria-hidden/button:opacity-100 relative group-aria-hidden/button:delay-1000 group-aria-hidden/button:translate-x-0 transition-all rounded-md ease-in-out' >
               </div>
 
@@ -250,13 +285,13 @@ const createModernCountryPopup = async (countryInfo) => {
                     <div  id='name-common' class="sm:text-3xl  xs:text-2xl text-xl text-center translate-x-4 delay-0 opacity-0 group-aria-hidden/button:opacity-100 relative font-title  group-aria-hidden/button:delay-1000 group-aria-hidden/button:translate-x-0 transition-all text-white-300  ease-in-out font-extrabold"
                     >
                       <span id='name-common-inner' aria-hidden='false' class='transition-all  ease-in-out duration-150 opacity-100 aria-hidden:opacity-0  [word-break:break-word]'>${
-                        names.common
+                        escapeHtml(names.common)
                       }</span>
                     </div>
                     <div  id='name-official' class="sm:text-3xl xs:text-2xl text-xl  py-1 max-h-[120px] overflow-y-auto opacity-100 text-center  translate-x-0 invisible absolute group-aria-hidden/button:opacity-0 group-aria-hidden/button:delay-0 font-title  delay-1000 group-aria-hidden/button:-translate-x-4 text-white-300 transition-all  ease-in-out font-extrabold"
                     >
                       <span id='name-official-inner' aria-hidden='false' class='transition-all  ease-in-out duration-150 opacity-100 aria-hidden:opacity-0  [word-break:break-word]'>${
-                        names.official
+                        escapeHtml(names.official)
                       }</span>
                     </div>
                   </div>
@@ -268,7 +303,7 @@ const createModernCountryPopup = async (countryInfo) => {
                 </div>
                 <div class='min-w-11 text-center'>
                   <span aria-hidden='false' class='text-lg transition-all  ease-in-out duration-150 opacity-100 aria-hidden:opacity-0 font-title font-bold' id='translation-choice'>
-                    ${translationsArray[0].code}
+                    ${escapeHtml(translationsArray[0].code)}
                   </span>
                 </div>
                 <div role='button' title='Change name translation' aria-label='Change name translation' id='right-arrow' class='group flex items-center justify-start w-8'>
@@ -287,9 +322,9 @@ const createModernCountryPopup = async (countryInfo) => {
                 </thead>
                 <tbody>
                   <tr class='*:font-sans *:font-medium text-xs xs:*:text-sm sm:*:text-lg *:text-center'>
-                    <td>${region}</td>
-                    <td>${subregion}</td>
-                    <td>${capital}</td>
+                    <td>${escapeHtml(region)}</td>
+                    <td>${escapeHtml(subregion)}</td>
+                    <td>${escapeHtml(capital)}</td>
                   </tr>
                 </tbody>
               </table>
@@ -299,7 +334,7 @@ const createModernCountryPopup = async (countryInfo) => {
                 <div class='rounded-md flex items-center justify-center w-7 h-7  border border-white-300 bg-gradient-to-r from-blue-300 via-purple-500 gap-2 to-pink-500'>
                   <i class="fa-solid fa-users-between-lines text-white-50 text-lg"></i>
                 </div>
-                <span class='sm:text-xl text-lg font-title'>${population.toLocaleString()} <span class='text-lg font-title'>people</span></span>
+                <span class='sm:text-xl text-lg font-title'>${escapeHtml(population.toLocaleString())} <span class='text-lg font-title'>people</span></span>
               </div>
               <div class='flex items-baseline gap-2'>
                 <div class='flex items-center justify-center w-7 h-7 rounded-md border border-white-300 bg-gradient-to-r from-blue-300 via-purple-500 gap-2 to-pink-500'>
@@ -307,15 +342,15 @@ const createModernCountryPopup = async (countryInfo) => {
                 </div>
                 <div class='*:mr-1'>
                   <span class='sm:text-xl text-lg font-title'>${
-                    currency.symbol
+                    escapeHtml(currency.symbol)
                   }</span> 
                   <span class='sm:text-xl text-lg font-extralight relative bottom-0.5'>|</span>
                   <span class='sm:text-xl text-lg font-title'>${
-                    currency.code
+                    escapeHtml(currency.code)
                   }</span> 
                   <span class='sm:text-xl text-lg font-extralight relative bottom-0.5'>|</span>
                   <span class='sm:text-xl text-lg font-title'>${
-                    currency.name
+                    escapeHtml(currency.name)
                   }</span>
                 </div> 
               </div>
@@ -323,7 +358,7 @@ const createModernCountryPopup = async (countryInfo) => {
                 <div class='flex items-center justify-center w-7 h-7 rounded-md border border-white-300 bg-gradient-to-r from-blue-300 via-purple-500 gap-2 to-pink-500'>
                   <i class="fa-solid fa-expand text-white-50 text-lg"></i>
                 </div>
-                <span class='sm:text-xl text-lg font-title'>${area.kilometers} </span>
+                <span class='sm:text-xl text-lg font-title'>${escapeHtml(area.kilometers)} </span>
                 <span class='text-lg font-title'>kilometers</span>
               </div>
             </div>
@@ -507,10 +542,8 @@ async function createHistoryCountryPopup(historyInfo) {
       granularity: "sentence",
     });
 
-    const sentences = Array.from(
-      segmenter.segment(historyInfo.extract),
-      (s) => s.segment,
-    );
+    const extract = String(historyInfo.extract ?? "");
+    const sentences = Array.from(segmenter.segment(extract), (s) => s.segment);
 
     const groupedParagraphs = sentences
       .reduce((acc, sentence, index) => {
@@ -525,34 +558,46 @@ async function createHistoryCountryPopup(historyInfo) {
       anchor: "center",
       closeButton: false,
       closeOnClick: false,
-      className: `country_popup lg:!max-w-3xl md:!max-w-2xl sm:!max-w-lg xs:!max-w-[23rem] !max-w-sm !w-full`,
+      className: `country_popup history_country_popup !w-[min(94vw,58rem)] !max-w-[min(94vw,58rem)]`,
     });
 
     const image = historyInfo.image ?? "libs/css/assets/history-fallback.jpg";
+    const safeImage = escapeUrl(image, "libs/css/assets/history-fallback.jpg");
+    const safeTitle = escapeHtml(historyInfo.title || "Country history");
+
+    const paragraphsHtml = groupedParagraphs.length
+      ? groupedParagraphs
+          .map((para, index) => {
+            return /*html*/ `<p class="m-0 font-abel ${
+              index === 0
+                ? "text-[1.16rem] text-[#f4f7ff] first-letter:float-left first-letter:pr-2 first-letter:font-title first-letter:text-[3.2rem] first-letter:font-bold first-letter:leading-[0.78] first-letter:text-[#8ab8ff]"
+                : "text-[1.06rem] text-[#cfdaef]"
+            } leading-[1.68] tracking-[0.01em]">${escapeHtml(para)}</p>`;
+          })
+          .join("")
+      : /*html*/ `<p class="m-0 rounded-2xl border border-dashed border-[rgba(158,197,255,0.25)] bg-white/[0.03] p-5 text-center font-abel text-[1.06rem] leading-[1.68] text-[#cfdaef]">No historical summary is available for this country yet.</p>`;
 
     countryPopup.setHTML(/*html*/ `
-    <div class='flex flex-col overflow-hidden overflow-y-auto max-h-[400px]'>
-      <div class='flex relative after:absolute after:content-[""] after:-bottom-3 md:after:-bottom-4 after:left-[1%] after:w-[98%] after:bg-white-300 items-center after:h-[1px] gap-2 md:gap-1 mt-4 md:mb-4 md:mt-4'>
-        <div class='p-1 h-9 flex items-center justify-center rounded-md bg-[#663399] shadow-[0px_0px_3px_white_inset,_0px_0px_10px_#663399]'>
-          <i class="fa-solid fa-timeline text-xl md:text-2xl text-white-300"></i>
+      <article class="flex max-h-[78vh] flex-col font-sans">
+        <div class="relative min-h-[165px] max-h-[220px] shrink-0 overflow-hidden bg-[#111827] sm:min-h-[230px] sm:max-h-[310px]">
+          <img class="block h-full min-h-[165px] max-h-[220px] w-full object-cover transition-transform duration-700 ease-out sm:min-h-[230px] sm:max-h-[310px]" src="${safeImage}" alt="${safeTitle} historical image" loading="lazy" />
+          <div class="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(6,8,18,0.05)_0%,rgba(6,8,18,0.35)_42%,rgba(8,11,22,0.98)_100%),linear-gradient(90deg,rgba(8,11,22,0.55)_0%,transparent_55%)]"></div>
+          <div class="absolute inset-x-0 bottom-0 z-[2] p-4 sm:px-7 sm:pb-5 sm:pt-6">
+            <div class="inline-flex items-center gap-2 rounded-full border border-[rgba(158,197,255,0.28)] bg-[rgba(9,14,32,0.68)] px-2.5 py-1.5 font-title text-[0.64rem] font-semibold uppercase tracking-[0.16em] text-[#a9ccff] backdrop-blur-md">
+              <i class="fa-solid fa-book-open text-blue-200"></i>
+              <span>Wikipedia · Country history</span>
+            </div>
+            <h2 class="mt-3 font-title text-[clamp(1.55rem,3vw,2.35rem)] font-bold leading-[1.1] tracking-[-0.02em] text-white [text-shadow:0_3px_22px_rgba(0,0,0,0.65)]">${safeTitle}</h2>
+          </div>
         </div>
-        <div class='font-title text-2xl md:text-3xl p-1 text-white-50'>${
-          historyInfo.title
-        }</div>
-      </div>
-      <div class='grid grid-cols-[repeat(auto-fit,_minmax(250px,_1fr))] md:px-0 px-1 gap-0 md:gap-4 md:mt-3 mt-6 transition-all duration-300 items-center'>
-        <div class='self-start rounded-tr-md rounded-tl-md border-t-2 border-l-2 md:border-t-0 md:border-l-0  border-2 md:rounded-bl-none md:rounded-tl-none  rounded-br-md md:rounded-tr-none border-white-300 p-2 overflow-hidden w-full relative'>
-          <img class='contain rounded-md' src='${image}' />
+        <div class="min-h-0 overflow-y-auto bg-[radial-gradient(circle_at_top_left,rgba(77,156,255,0.14),transparent_45%),linear-gradient(180deg,#0a1020_0%,#0b0716_100%)] p-4 sm:px-7 sm:py-5">
+          <div class="flex flex-col gap-4">${paragraphsHtml}</div>
+          <div class="mt-5 flex flex-col items-start gap-1 border-t border-white/10 pt-4 font-title text-[0.62rem] font-semibold uppercase tracking-[0.14em] text-[#7f8ba6] sm:flex-row sm:items-center sm:justify-between">
+            <span><i class="fa-solid fa-timeline mr-1.5 text-[#8ab8ff]"></i>Historical overview</span>
+            <span><i class="fa-solid fa-earth-americas mr-1.5 text-[#8ab8ff]"></i>Double Map</span>
+          </div>
         </div>
-        <div class='flex flex-col gap-4 p-2 mt-4 md:mt-0 rounded-md'>
-          ${groupedParagraphs
-            .map((para) => {
-              return /*html*/ `<div class='font-abel text-lg text-white-300'>${para}</div>`;
-            })
-            .join("")}
-        </div>
-      </div>
-    </div>
+      </article>
     `);
 
     map.once("moveend", () => {

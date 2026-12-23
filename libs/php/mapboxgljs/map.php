@@ -15,7 +15,8 @@
 
     [$path, $queriesFormatted] = parsePathAndQueryString($parsedUrl, false);
     
-    if ($path[2] === 'map') {
+    if (($path[2] ?? null) === 'map') {
+        enforceRateLimit('mapbox_map', 120, 60);
         checkRequestCount('mapboxgljs');
 
         incrementRequestCount('mapboxgljs');

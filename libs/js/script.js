@@ -58,11 +58,11 @@ mapPromise.then(async (map) => {
 
       countryList.forEach(({ name, iso_a2 }) => {
         $("#country-select").append(
-          `<option id="country-option" class="text-lg font-sans" value="${iso_a2}">${name}</option>`,
+          `<option id="country-option" class="text-lg font-sans" value="${escapeHtml(iso_a2)}">${escapeHtml(name)}</option>`,
         );
 
         $("#country-select-list").append(
-          `<option role='option' id='country-list-option' class='text-lg font-light cursor-pointer hover:bg-blue-300 hover:text-white-100 hover:font-normal w-full rounded-md truncate' value='${iso_a2}'>${name}</option>`,
+          `<option role='option' id='country-list-option' class='text-lg font-light cursor-pointer hover:bg-blue-300 hover:text-white-100 hover:font-normal w-full rounded-md truncate' value='${escapeHtml(iso_a2)}'>${escapeHtml(name)}</option>`,
         );
       });
     },
@@ -93,7 +93,7 @@ mapPromise.then(async (map) => {
 async function getCountryDataAndFitBounds(iso_a2) {
   try {
     const { data } = await $.ajax({
-      url: `/api/countries?country=${iso_a2}`,
+      url: `/api/countries?country=${encodeURIComponent(iso_a2)}`,
       method: "GET",
       dataType: "json",
     });

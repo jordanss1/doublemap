@@ -118,7 +118,7 @@ categoryPanelButtons.forEach((buttonId) => {
 
         addPoiSourceAndLayer(newPois, 'chosen-pois');
       } catch (err) {
-        console.log(err);
+        addErrorToMap('Problem fetching POIs');
       } finally {
         disableAllButtons = false;
         changePanelSpinners(false);
@@ -264,15 +264,15 @@ const observer = new MutationObserver((mutationsList, observer) => {
 
       if (ariaExpandedValue === 'true') {
         if (window.innerWidth >= 1024) {
-          map.setPadding({ left: 464 });
+          setMapPaddingLeft(464);
         } else if (window.innerWidth >= 424) {
-          map.setPadding({ left: 420 });
+          setMapPaddingLeft(420);
         } else if (window.innerWidth <= 424) {
-          map.setPadding({ left: 80 });
+          setMapPaddingLeft(80);
           $('#right-panel').addClass('-z-[1]');
         }
       } else {
-        map.setPadding({ left: 80 });
+        setMapPaddingLeft(80);
         $('#right-panel').removeClass('-z-[1]');
       }
     }
@@ -284,7 +284,7 @@ const observer = new MutationObserver((mutationsList, observer) => {
       const ariaHiddenValue = sidebarContainer.attr('aria-hidden');
 
       if (ariaHiddenValue === 'true') {
-        map.setPadding({ left: 0 });
+        setMapPaddingLeft(0);
 
         sidebarContainer.attr('aria-expanded', 'false');
         $('#left-grid-filler').removeClass('w-[4.2rem]');
@@ -293,7 +293,7 @@ const observer = new MutationObserver((mutationsList, observer) => {
 
       if (window.innerWidth <= 424) {
         if (ariaHiddenValue === 'false') {
-          map.setPadding({ left: 80 });
+          setMapPaddingLeft(80);
 
           $('#left-grid-filler').removeClass('w-0');
           $('#left-grid-filler').addClass('w-[4.2rem]');

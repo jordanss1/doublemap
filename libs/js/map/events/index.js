@@ -22,19 +22,19 @@ mapPromise.then((map) => {
   $(window).on("resize", function () {
     if ($("#left-panel").attr("aria-expanded") === "true") {
       if (window.innerWidth >= 1024) {
-        map.setPadding({ left: 464 });
+        setMapPaddingLeft(464);
       } else if (window.innerWidth >= 424) {
-        map.setPadding({ left: 420 });
+        setMapPaddingLeft(420);
       } else if (window.innerWidth <= 424) {
-        map.setPadding({ left: 0 });
+        setMapPaddingLeft(0);
       }
     }
 
     if (window.innerWidth <= 424) {
       if ($("#left-panel").attr("aria-hidden") === "true") {
-        map.setPadding({ left: 0 });
+        setMapPaddingLeft(0);
       } else {
-        map.setPadding({ left: 80 });
+        setMapPaddingLeft(80);
       }
     }
 
@@ -129,7 +129,9 @@ mapPromise.then((map) => {
           }
 
           addPoiSourceAndLayer(newPois, currentPoiLayer);
-        } catch (err) {}
+        } catch (err) {
+          addErrorToMap('Problem fetching POIs');
+        }
       }, 800);
     }
   });
@@ -519,9 +521,14 @@ mapPromise.then((map) => {
 
     if (chosenCountryISO) {
       clearSidebarContent();
+      changeSelectedSidebarItem(false);
+      selectedSearch = null;
+      selectedPoi = null;
+      currentMarker = null;
       currentPoiCategory = "default";
 
-      updateChosenCountryState();
+      addMarkersSourceAndLayer([]);
+      await updateChosenCountryState();
 
       await flyToPromise({
         speed: 0.5,
@@ -889,19 +896,19 @@ $("#continue-search-map-sm").on("click", async () => {
 });
 
 async function getOverpassPois(bounds, category) {
-  try {
-    const { data } = await $.ajax({
-      url: `/api/overpass_pois?category=${category}`,
-      method: "POST",
-      contentType: "application/json",
-      dataType: "json",
-      data: JSON.stringify(bounds),
-    });
+  const response = await $.ajax({
+    url: `/api/overpass_pois?category=${encodeURIComponent(category)}`,
+    method: "POST",
+    contentType: "application/json",
+    dataType: "json",
+    data: JSON.stringify(bounds),
+  });
 
-    return data;
-  } catch (error) {
-    throw error;
+  if (!response || !Array.isArray(response.data)) {
+    throw new Error("Invalid POI response from API");
   }
+
+  return response.data;
 }
 
 let previousFog;

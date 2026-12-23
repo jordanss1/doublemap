@@ -7,9 +7,9 @@
     try {
         $map_db = new PDO($map_dsn, $username, $password);
     } catch (PDOException $err) {
+        error_log('Map DB connection error: ' . $err->getMessage());
         http_response_code(500);
-        $error = "DB Error: $err";
-        echo json_encode(["error" => $error, "details" => "Error initializing map DB connection"]);
+        echo json_encode(["error" => "Database unavailable", "details" => "Error initializing map DB connection"]);
         exit;
     }
 
@@ -18,8 +18,8 @@
     try {
         $wikipedia_db = new PDO($wikipedia_dsn, $username, $password);
     } catch (PDOException $err) {
+        error_log('Wikipedia DB connection error: ' . $err->getMessage());
         http_response_code(500);
-        $error = "DB Error: $err";
-        echo json_encode(["error" => $error, "details" => "Error initializing wikipedia DB connection"]);
+        echo json_encode(["error" => "Database unavailable", "details" => "Error initializing wikipedia DB connection"]);
         exit;
     }

@@ -38,10 +38,10 @@ services:
         MAPBOX_TOKEN_DEFAULT: ${MAPBOX_TOKEN_DEFAULT}
         MODE: development
     ports:
-      - 9000:9000
+      - 127.0.0.1:9000:9000
     container_name: api
     depends_on:
-      - db
+      - db2
     restart: no
     develop:
       watch:
@@ -59,7 +59,7 @@ services:
         MODE: development
     restart: no
     ports:
-      - 3000:3000
+      - 127.0.0.1:3000:3000
     container_name: tileserver
     develop:
       watch:
@@ -70,9 +70,9 @@ services:
           target: /app
           action: rebuild
 
-  db:
-    image: mysql:latest
-    container_name: db
+  db2:
+    image: mysql:8.4.13.1
+    container_name: db2
     environment:
       MYSQL_PASSWORD: ${DB_PASS}
       MYSQL_USER: ${DB_USERNAME}
@@ -82,7 +82,7 @@ services:
       - db_data:/var/lib/mysql
       - ./my.cnf:/etc/mysql/my.cnf
     ports:
-      - 12345:3306
+      - 127.0.0.1:12345:3306
     env_file:
       - ./.env
 

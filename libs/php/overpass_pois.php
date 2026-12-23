@@ -14,6 +14,28 @@ if (!$parsedUrl) {
 
 [$path, $queriesFormatted] = parsePathAndQueryString($parsedUrl);
 
+enforceRateLimit('overpass_pois', 120, 60);
+
+if (($path[1] ?? null) !== 'overpass_pois') {
+    http_response_code(404);
+    echo json_encode(['error' => 'Not found', 'details' => 'Invalid API endpoint']);
+    exit;
+}
+
+$allowedCategories = [
+    'default', 'shopping', 'health_services', 'food_and_drink', 'food',
+    'coffee', 'supermarket', 'grocery', 'entertainment', 'park', 'outdoors',
+    'restaurant', 'bank', 'hospital', 'cafe', 'post_office', 'hotel', 'museum'
+];
+
+$category = $queriesFormatted['category'] ?? null;
+
+if (!is_string($category) || !in_array($category, $allowedCategories, true)) {
+    http_response_code(400);
+    echo json_encode(['error' => 'Invalid category', 'details' => 'Please request a supported POI category']);
+    exit;
+}
+
 $inputData = file_get_contents('php://input');
 
 if (!$inputData) {
@@ -24,22 +46,64 @@ if (!$inputData) {
 
 $bounds = decodeResponse($inputData);
 
-if (isset($bounds['error'])) {
-    http_response_code(500);
-    echo json_encode($bounds);
+if (!is_array($bounds) || isset($bounds['error'])) {
+    http_response_code(400);
+    echo json_encode(['error' => 'Invalid bounds', 'details' => 'Missing or malformed bounds']);
     exit;
 }
 
-$sw_lat = $bounds['_sw']['lat'];
-$sw_lng = $bounds['_sw']['lng'];
-$ne_lat = $bounds['_ne']['lat'];
-$ne_lng = $bounds['_ne']['lng'];
+if (!isset($bounds['_sw']['lat'], $bounds['_sw']['lng'], $bounds['_ne']['lat'], $bounds['_ne']['lng'])) {
+    http_response_code(400);
+    echo json_encode(['error' => 'Invalid bounds', 'details' => 'Bounds must include _sw and _ne coordinates']);
+    exit;
+}
+
+$boundValues = [
+    'sw_lat' => $bounds['_sw']['lat'],
+    'sw_lng' => $bounds['_sw']['lng'],
+    'ne_lat' => $bounds['_ne']['lat'],
+    'ne_lng' => $bounds['_ne']['lng'],
+];
+
+foreach ($boundValues as $key => $value) {
+    if (!is_numeric($value)) {
+        http_response_code(400);
+        echo json_encode(['error' => 'Invalid bounds', 'details' => 'Coordinates must be numeric']);
+        exit;
+    }
+
+    $number = (float)$value;
+
+    if (!is_finite($number)) {
+        http_response_code(400);
+        echo json_encode(['error' => 'Invalid bounds', 'details' => 'Coordinates must be finite numbers']);
+        exit;
+    }
+
+    $boundValues[$key] = $number;
+}
+
+if (
+    $boundValues['sw_lat'] < -90 || $boundValues['sw_lat'] > 90 ||
+    $boundValues['ne_lat'] < -90 || $boundValues['ne_lat'] > 90 ||
+    $boundValues['sw_lng'] < -180 || $boundValues['sw_lng'] > 180 ||
+    $boundValues['ne_lng'] < -180 || $boundValues['ne_lng'] > 180
+) {
+    http_response_code(400);
+    echo json_encode(['error' => 'Invalid bounds', 'details' => 'Coordinates are outside valid latitude/longitude ranges']);
+    exit;
+}
+
+$sw_lat = $boundValues['sw_lat'];
+$sw_lng = $boundValues['sw_lng'];
+$ne_lat = $boundValues['ne_lat'];
+$ne_lng = $boundValues['ne_lng'];
 
 $centerLat = ($sw_lat + $ne_lat) / 2;
 $centerLng = ($sw_lng + $ne_lng) / 2;
 
 if ($path[1] === 'overpass_pois') {
-    $category = $queriesFormatted['category']; /* * DEFAULT * Museums + hotels */
+    /* * DEFAULT * Museums + hotels */
     if ($category === 'default') {
         $queryKey = 'tourism';
 

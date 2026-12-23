@@ -1,18 +1,49 @@
 /// <reference path="../../jquery.js" />
 
 let locToCategoryTimer;
+let searchLoading = false;
 
 mapPromise.then((map) => {
-  const performSearch = (value) => {
-    if (value.length && !searchLoading) {
-      if (chosenCountryISO) {
-        updateChosenCountryState();
+  const performSearch = async (value) => {
+    const term = String(value ?? '').trim();
+
+    if (!term || searchLoading) return;
+
+    if (chosenCountryISO) {
+      await updateChosenCountryState();
+    }
+
+    $('#search-container-inside').removeClass('outline-3');
+    $('#search-container-inside').addClass('outline-0');
+
+    if (searchResults.length) {
+      const selectedResult = searchResults.find(
+        (result) =>
+          result.properties.name?.toLowerCase() === term.toLowerCase() ||
+          result.properties.full_address?.toLowerCase() === term.toLowerCase()
+      );
+
+      markAndPanToSearchResult(selectedResult || searchResults[0]);
+      return;
+    }
+
+    searchLoading = true;
+
+    try {
+      const normalizedTerm = term
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+
+      await getSearchResults(normalizedTerm);
+
+      if (searchResults.length) {
+        markAndPanToSearchResult(searchResults[0]);
       }
-
-      $('#search-container-inside').removeClass('outline-3');
-      $('#search-container-inside').addClass('outline-0');
-
-      markAndPanToSearchResult(searchResults[0]);
+    } catch (err) {
+      addErrorToMap('Search failed - try again');
+    } finally {
+      searchLoading = false;
     }
   };
 
@@ -22,7 +53,7 @@ mapPromise.then((map) => {
     let value = e.target.value;
 
     if (e.key === 'Enter') {
-      performSearch(value);
+      await performSearch(value);
     }
 
     if (e.key === 'Backspace') {
@@ -41,6 +72,9 @@ mapPromise.then((map) => {
   });
 
   $('#search-button').on('click', async (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+
     if (disableAllButtons) return;
 
     clearTimeout(locToCategoryTimer);
@@ -52,7 +86,7 @@ mapPromise.then((map) => {
 
     if (window.innerWidth <= 768) {
       if (searchExpanded) {
-        performSearch(value);
+        await performSearch(value);
       } else {
         $('#search-container').attr('aria-expanded', 'true');
 
@@ -61,7 +95,7 @@ mapPromise.then((map) => {
             clearSidebarContent();
             currentPoiCategory = 'default';
 
-            updateChosenCountryState();
+            await updateChosenCountryState();
 
             await flyToPromise({
               speed: 0.5,
@@ -72,9 +106,13 @@ mapPromise.then((map) => {
 
           expandSidebar(true);
         }
+
+        setTimeout(() => {
+          $('#search').trigger('focus');
+        }, 50);
       }
     } else {
-      performSearch(value);
+      await performSearch(value);
     }
   });
 
@@ -147,12 +185,12 @@ mapPromise.then((map) => {
         $('#search-category').children().remove();
 
         $('#search-category').append(/*html*/ `
-          <div id='search-category-item' class='flex cursor-pointer group px-1 hover:bg-sky-400 items-baseline gap-1' data-value='${closestMatch.canonical_id}'>
+          <div id='search-category-item' class='flex cursor-pointer group px-1 hover:bg-sky-400 items-baseline gap-1' data-value='${escapeHtml(closestMatch.canonical_id)}'>
           <i
           class="fa-solid fa-magnifying-glass group-hover:text-purple-500 text-[10px] text-slate-700"
           ></i>
           <div>
-           <span class='text-sm'>${closestMatch.name}</span><span> - <span id='search-category-item-default-area' class='text-white-900 group-hover:text-white-50 text-[13px]'></span><span id='search-category-item-appended' class='text-white-900 group-hover:text-white-50 text-[13px]'></span>
+           <span class='text-sm'>${escapeHtml(closestMatch.name)}</span><span> - <span id='search-category-item-default-area' class='text-white-900 group-hover:text-white-50 text-[13px]'></span><span id='search-category-item-appended' class='text-white-900 group-hover:text-white-50 text-[13px]'></span>
           </div>
         </div>`);
         
@@ -182,12 +220,12 @@ mapPromise.then((map) => {
 
           if (regex.test(normalizedValue)) {
             if (prepositions.includes(areaToSearch[0])) {
-              $('#search-category-item-appended').append(
+              $('#search-category-item-appended').text(
                 ` ${areaToSearch.slice(1).join(' ')}`
               );
             } else {
               $('#search-category-item-default-area').text('');
-              $('#search-category-item-appended').append(
+              $('#search-category-item-appended').text(
                 ` ${areaToSearch.join(' ')}`
               );
             }
@@ -279,7 +317,7 @@ mapPromise.then((map) => {
 
             addPoiSourceAndLayer(newPois, 'chosen-pois');
           } catch (err) {
-            console.log(err);
+            addErrorToMap('Problem fetching POIs');
           } finally {
             changePanelSpinners(false);
             $('#search-popout').attr('aria-disabled', 'true');
@@ -327,12 +365,16 @@ mapPromise.then((map) => {
               duration: 2500,
             });
 
-            const newPois = await getOverpassPois(bounds, category);
+            try {
+              const newPois = await getOverpassPois(bounds, category);
 
-            previousPois = [...currentPois];
-            currentPois = newPois;
+              previousPois = [...currentPois];
+              currentPois = newPois;
 
-            addPoiSourceAndLayer(newPois, 'chosen-pois');
+              addPoiSourceAndLayer(newPois, 'chosen-pois');
+            } catch (err) {
+              addErrorToMap('Problem fetching POIs');
+            }
           }, 50);
         } else {
           // couldn't find area to search
