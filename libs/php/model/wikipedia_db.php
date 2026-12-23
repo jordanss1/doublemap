@@ -136,23 +136,45 @@
 
         $query .= implode(', ', $placeholders);
 
-        $stmt = $wikipedia_db->prepare($query);
-
-        stmtErrorCheck($stmt, $wikipedia_db, true);
-
         try {
-            $result = $stmt->execute($values);
-        } catch (PDOException $e) {
-            error_log('Wikipedia events insert error: ' . $e->getMessage());
-            $result = false;
-        }
+            $stmt = $wikipedia_db->prepare($query);
+            if (!$stmt) {
+                $error = $wikipedia_db->errorInfo();
+                error_log('Wikipedia events batch insert prepare error: ' . json_encode($error));
+                throw new RuntimeException('Wikipedia events batch insert prepare failed');
+            }
+            $stmt->execute($values);
+        } catch (Throwable $e) {
+            error_log('Wikipedia events batch insert error: ' . $e->getMessage());
 
-        if (!$result) {
-            $error = $stmt->errorInfo();
-            error_log('Wikipedia events insert error info: ' . json_encode($error));
+            // Fall back to inserting one event at a time so one bad row does
+            // not prevent the rest of the date's events from being returned.
+            foreach ($events as $eventIndex => $event) {
+                $singleQuery = "INSERT IGNORE INTO events (title, event_date, event_day, event_month, event_year, latitude, longitude, thumbnail, thumbnail_width, thumbnail_height)
+                    VALUES (:title, :event_date, :event_day, :event_month, :event_year, :latitude, :longitude, :thumbnail, :thumbnail_width, :thumbnail_height)";
 
-            http_response_code(500);
-            echo json_encode(["error" => "SQL has failed inserting wikipedia events", "details" => "Problem retrieving events try again"]);
-            exit;
+                try {
+                    $singleStmt = $wikipedia_db->prepare($singleQuery);
+                    if (!$singleStmt) {
+                        $error = $wikipedia_db->errorInfo();
+                        error_log('Wikipedia event single insert prepare error for event ' . $eventIndex . ': ' . json_encode($error));
+                        continue;
+                    }
+                    $singleStmt->execute([
+                        ':title' => $event['title'],
+                        ':event_date' => $event['event_date'],
+                        ':event_day' => $event['event_day'],
+                        ':event_month' => $event['event_month'],
+                        ':event_year' => $event['event_year'],
+                        ':latitude' => $event['latitude'],
+                        ':longitude' => $event['longitude'],
+                        ':thumbnail' => $event['thumbnail'],
+                        ':thumbnail_width' => $event['thumbnail_width'],
+                        ':thumbnail_height' => $event['thumbnail_height'],
+                    ]);
+                } catch (Throwable $singleError) {
+                    error_log('Wikipedia event single insert error for event ' . $eventIndex . ': ' . $singleError->getMessage());
+                }
+            }
         }
     }

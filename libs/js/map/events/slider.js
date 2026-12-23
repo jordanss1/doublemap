@@ -365,7 +365,7 @@ function appendGPTFetchMessages() {
   const elements = [
     /*html*/ `<div
     aria-disabled="true"
-    class="aria-disabled:-translate-x-3 tracking-wider aria-disabled:opacity-0 opacity-100 translate-x-0 transition-all duration-300 ease-in-out text-3xl p-1 text-white-300"
+    class="aria-disabled:-translate-x-3 tracking-wider aria-disabled:opacity-0 opacity-100 translate-x-0 transition-all duration-300 ease-in-out text-xl sm:text-3xl p-1 text-white-300"
   >
     <span>
       Stay
@@ -377,7 +377,7 @@ function appendGPTFetchMessages() {
   </div>`,
     /*html*/ `<div
               aria-disabled="true"
-              class="aria-disabled:translate-x-3 tracking-wider aria-disabled:opacity-0 opacity-100 translate-x-0 transition-all duration-300 ease-in-out text-3xl p-1 text-white-300"
+              class="aria-disabled:translate-x-3 tracking-wider aria-disabled:opacity-0 opacity-100 translate-x-0 transition-all duration-300 ease-in-out text-xl sm:text-3xl p-1 text-white-300"
             >
               <span>
               Chat GPT is working<span class="font-semibold"> hard</span>
@@ -386,7 +386,7 @@ function appendGPTFetchMessages() {
               </span>
             </div>`,
     /*html*/ `<div  aria-disabled="true"
-              class="aria-disabled:-translate-x-3 tracking-wider aria-disabled:opacity-0 opacity-100 translate-x-0 transition-all duration-300 ease-in-out text-3xl p-1 text-white-300">Be patient please, coords coming right up!</div>`,
+              class="aria-disabled:-translate-x-3 tracking-wider aria-disabled:opacity-0 opacity-100 translate-x-0 transition-all duration-300 ease-in-out text-xl sm:text-3xl p-1 text-white-300">Be patient please, coords coming right up!</div>`,
   ];
 
   $('#message').empty().append(elements[intervalIndex]);
@@ -447,6 +447,20 @@ async function createMarkersFromHistoricalEvents(data) {
   for (const event of data) {
     if (event.latitude == null || event.longitude == null) continue;
 
+    const latitude = Number(event.latitude);
+    const longitude = Number(event.longitude);
+
+    if (
+      !Number.isFinite(latitude) ||
+      !Number.isFinite(longitude) ||
+      latitude < -90 ||
+      latitude > 90 ||
+      longitude < -180 ||
+      longitude > 180
+    ) {
+      continue;
+    }
+
     const imageSource = event.thumbnail
       ? await loadImageManually(event.thumbnail)
       : 'libs/css/assets/history-fallback.jpg';
@@ -496,13 +510,17 @@ async function createMarkersFromHistoricalEvents(data) {
       changeYearAndMapEvent(selectedHistoricalEvent);
     });
 
-    const marker = new mapboxgl.Marker({
-      element: markerElement.firstElementChild,
-    })
-      .setLngLat([event.longitude, event.latitude])
-      .addTo(map);
+    try {
+      const marker = new mapboxgl.Marker({
+        element: markerElement.firstElementChild,
+      })
+        .setLngLat([longitude, latitude])
+        .addTo(map);
 
-    historyMarkerGroup.push(marker);
+      historyMarkerGroup.push(marker);
+    } catch (err) {
+      console.error('Unable to add historical event marker:', err);
+    }
   }
 }
 
@@ -590,15 +608,27 @@ async function getWikipediaEvents(day, month) {
         setLayerVisibility('chosen-country-fill', 'none');
         setLayerVisibility('chosen-country-line', 'none');
       } catch (err) {
-        const { data } = await $.ajax({
-          url: `/api/wikipedia/events?action=fetch&day=${day}&month=${month}`,
-          method: 'GET',
-          dataType: 'json',
-        });
+        console.error('Unable to update historical event coordinates:', err);
 
-        addHistoricalEventsToSidebar(data);
+        let fallbackData = historicalEvents;
 
-        historicalEvents = data;
+        try {
+          const { data } = await $.ajax({
+            url: `/api/wikipedia/events?action=fetch&day=${day}&month=${month}`,
+            method: 'GET',
+            dataType: 'json',
+          });
+
+          if (Array.isArray(data) && data.length) {
+            fallbackData = data;
+          }
+        } catch (fallbackErr) {
+          console.error('Unable to reload historical events:', fallbackErr);
+        }
+
+        addHistoricalEventsToSidebar(fallbackData);
+
+        historicalEvents = fallbackData;
 
         await new Promise((resolve) => setTimeout(() => resolve(), 500));
 
@@ -608,7 +638,7 @@ async function getWikipediaEvents(day, month) {
           duration: 2000,
         });
 
-        await createMarkersFromHistoricalEvents(data);
+        await createMarkersFromHistoricalEvents(fallbackData);
       }
     }
   } catch (err) {
