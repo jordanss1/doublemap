@@ -258,10 +258,6 @@ function applyHistoryHtml(enabled) {
     $('#day-slider-container-sm').attr('aria-disabled') === 'false';
 
   if (enabled) {
-    $('#top-panel')
-      .removeClass('auto-cols-[auto_1fr_1fr]')
-      .addClass('grid-cols-[150px_1fr_auto]');
-
     $('#history-container, #country-select-button').addClass(
       'animate-start_absolute'
     );
@@ -290,10 +286,6 @@ function applyHistoryHtml(enabled) {
     $('#search-container-inside')
       .removeClass('outline-3')
       .addClass('outline-0');
-
-    $('#top-panel')
-      .removeClass('grid-cols-[150px_1fr_auto]')
-      .addClass('auto-cols-[auto_1fr_1fr]');
 
     $('#search-container').children().addClass('animate-start_absolute');
     $('#select-container').addClass('animate-start_absolute');
@@ -525,6 +517,19 @@ function changePanelSpinners(enabled) {
   }
 }
 
+function setMapPaddingLeft(left) {
+  const paddingLeft = typeof left === 'number' ? left : parseInt(left, 10) || 0;
+
+  if (typeof map !== 'undefined' && map) {
+    map.setPadding({ left: paddingLeft });
+  }
+
+  const topPanel = document.getElementById('top-panel');
+  if (topPanel) {
+    topPanel.style.paddingLeft = `${paddingLeft}px`;
+  }
+}
+
 function clearSidebarContent() {
   $('#history-category').text('');
   $('#content-results').empty();
@@ -605,7 +610,7 @@ function addPoisToSidebar(initial = true) {
             data-poi-id="${escapeHtml(properties.id)}"
             aria-hidden="true"
             aria-disabled=${initial ? 'true' : 'false'}
-            class="bg-black/70 p-4 aria-disabled:scale-75 aria-disabled:opacity-0 scale-100 opacity-100 mb-4 w-full  rounded-md flex group transition-all duration-300  ease-in flex-col gap-2  even:border odd:border-2 odd:border-purple-500 even:border-white-50 odd:bg-black/50"
+            class="relative w-full overflow-hidden rounded-2xl border border-white/10 bg-[linear-gradient(145deg,rgba(18,23,38,0.94),rgba(25,14,41,0.9))] shadow-[0_12px_28px_rgba(0,0,0,0.22),inset_0_1px_0_rgba(255,255,255,0.05)] transition-all duration-300 ease-in before:pointer-events-none before:absolute before:inset-0 before:content-[''] before:bg-[radial-gradient(circle_at_top_right,rgba(77,156,255,0.16),transparent_46%)] hover:-translate-y-0.5 hover:border-[rgba(125,175,255,0.4)] hover:shadow-[0_16px_36px_rgba(0,0,0,0.32),0_0_0_1px_rgba(77,156,255,0.12),inset_0_1px_0_rgba(255,255,255,0.07)] mb-3.5 flex scale-100 flex-col gap-2 p-[0.95rem] opacity-100 group aria-disabled:scale-75 aria-disabled:opacity-0"
           >
             ${html}
         </div>`,
@@ -686,7 +691,7 @@ function changeSelectedSidebarItem(enabled, type, item) {
             data-poi-id="${escapeHtml(id)}"
             aria-hidden="true"
             aria-disabled="true"
-            class="bg-black/70 p-4 aria-disabled:opacity-0 aria-disabled:-translate-x-2 translate-x-0 opacity-100 w-full shadow-[0px_0px_20px_1px_white,_-0px_-0px_0px_1px_white] rounded-md flex group transition-all border-4 border-blue-500 duration-300 ease-in flex-col gap-2 *:text-white-400"
+            class="relative w-full overflow-hidden rounded-2xl border border-white/10 bg-[linear-gradient(145deg,rgba(18,23,38,0.94),rgba(25,14,41,0.9))] shadow-[0_12px_28px_rgba(0,0,0,0.22),inset_0_1px_0_rgba(255,255,255,0.05)] transition-all duration-300 ease-in before:pointer-events-none before:absolute before:inset-0 before:content-[''] before:bg-[radial-gradient(circle_at_top_right,rgba(77,156,255,0.16),transparent_46%)] hover:-translate-y-0.5 hover:border-[rgba(125,175,255,0.4)] hover:shadow-[0_16px_36px_rgba(0,0,0,0.32),0_0_0_1px_rgba(77,156,255,0.12),inset_0_1px_0_rgba(255,255,255,0.07)] border-[rgba(77,156,255,0.72)] bg-[linear-gradient(145deg,rgba(22,30,52,0.98),rgba(34,18,56,0.95))] shadow-[0_18px_42px_rgba(0,0,0,0.38),0_0_0_2px_rgba(77,156,255,0.18),inset_0_1px_0_rgba(255,255,255,0.08)] flex scale-100 flex-col gap-2 p-[0.95rem] opacity-100 group aria-disabled:-translate-x-2 aria-disabled:opacity-0"
           >
             ${html} 
         </div>`);
@@ -706,7 +711,7 @@ function changeSelectedSidebarItem(enabled, type, item) {
         data-poi-id="${escapeHtml(id)}"
         title="Mark result on map"
         aria-label="Mark result on map"
-        class="flex gap-4 aria-disabled:opacity-0 shadow-[0px_0px_20px_1px_white,_-0px_-0px_0px_1px_white] aria-disabled:-translate-x-2 translate-x-0 opacity-100 transition-all duration-300 ease-in items-center group p-2 rounded-md border-4 border-blue-500  bg-black/50"
+        class="relative w-full overflow-hidden rounded-2xl border border-white/10 bg-[linear-gradient(145deg,rgba(18,23,38,0.94),rgba(25,14,41,0.9))] shadow-[0_12px_28px_rgba(0,0,0,0.22),inset_0_1px_0_rgba(255,255,255,0.05)] transition-all duration-300 ease-in before:pointer-events-none before:absolute before:inset-0 before:content-[''] before:bg-[radial-gradient(circle_at_top_right,rgba(77,156,255,0.16),transparent_46%)] hover:-translate-y-0.5 hover:border-[rgba(125,175,255,0.4)] hover:shadow-[0_16px_36px_rgba(0,0,0,0.32),0_0_0_1px_rgba(77,156,255,0.12),inset_0_1px_0_rgba(255,255,255,0.07)] border-[rgba(77,156,255,0.72)] bg-[linear-gradient(145deg,rgba(22,30,52,0.98),rgba(34,18,56,0.95))] shadow-[0_18px_42px_rgba(0,0,0,0.38),0_0_0_2px_rgba(77,156,255,0.18),inset_0_1px_0_rgba(255,255,255,0.08)] group mb-3 flex cursor-pointer items-center gap-3 px-3.5 py-3.5 opacity-100 aria-disabled:-translate-x-2 aria-disabled:opacity-0"
       >${html}</div>`);
 
       selectedTimer = setTimeout(() => {
@@ -720,6 +725,25 @@ function changeSelectedSidebarItem(enabled, type, item) {
     $('#content-chosen').empty();
     $('#content-chosen').attr('aria-disabled', 'true');
   }
+}
+
+function getPoiIconName(properties) {
+  const icons = {
+    hotel: 'fa-hotel',
+    museum: 'fa-building-columns',
+    restaurant: 'fa-utensils',
+    cafe: 'fa-mug-saucer',
+    coffee: 'fa-mug-saucer',
+    bank: 'fa-piggy-bank',
+    hospital: 'fa-hospital',
+    park: 'fa-tree',
+    supermarket: 'fa-cart-shopping',
+    grocery: 'fa-cart-shopping',
+    shopping: 'fa-cart-shopping',
+    post_office: 'fa-envelope',
+  };
+
+  return icons[properties.canonical_id] || 'fa-location-dot';
 }
 
 function renderPoiSidebarItem(properties) {
@@ -739,106 +763,44 @@ function renderPoiSidebarItem(properties) {
   const safePhone = phone === null ? null : escapeHtml(phone);
   const safeWebsite = website === null ? null : escapeHtml(website);
 
+  const iconName = getPoiIconName(properties);
+  const detailRows = [];
+
+  if (rating) {
+    detailRows.push(`<div class="flex min-w-0 items-start gap-2 font-sans text-[0.78rem] leading-[1.42] text-[#ffe29a]" title="Rating: ${safeRating} stars" aria-label="Rating ${safeRating} stars"><i class="fa-solid fa-star mt-[3px] w-4 shrink-0 text-center text-[11px] text-[#ffd166]"></i><span class="break-words">${safeRating} rating</span></div>`);
+  }
+  if (openingHours) {
+    detailRows.push(`<div class="flex min-w-0 items-start gap-2 font-sans text-[0.78rem] leading-[1.42] text-[#c7d2e8]" title="${safeOpeningHours}" aria-label="${safeOpeningHours}"><i class="fa-solid fa-clock mt-[3px] w-4 shrink-0 text-center text-[11px] text-[#8ab8ff]"></i><span class="break-words">${safeOpeningHours}</span></div>`);
+  }
+  if (phone) {
+    detailRows.push(`<div class="flex min-w-0 items-start gap-2 font-sans text-[0.78rem] leading-[1.42] text-[#c7d2e8]" title="Phone number: ${safePhone}" aria-label="Phone number: ${safePhone}"><i class="fa-solid fa-phone mt-[3px] w-4 shrink-0 text-center text-[11px] text-[#8ab8ff]"></i><span class="break-words">${safePhone}</span></div>`);
+  }
+  if (email) {
+    detailRows.push(`<div class="flex min-w-0 items-start gap-2 font-sans text-[0.78rem] leading-[1.42] text-[#c7d2e8]" title="Email address: ${safeEmail}" aria-label="Email address: ${safeEmail}"><i class="fa-solid fa-envelope mt-[3px] w-4 shrink-0 text-center text-[11px] text-[#8ab8ff]"></i><span class="break-words">${safeEmail}</span></div>`);
+  }
+  if (website) {
+    detailRows.push(`<div class="flex min-w-0 items-start gap-2 font-sans text-[0.78rem] leading-[1.42] text-[#c7d2e8]" title="${safeWebsite}" aria-label="${safeWebsite}"><i class="fa-solid fa-globe mt-[3px] w-4 shrink-0 text-center text-[11px] text-[#8ab8ff]"></i><span class="break-words">${safeWebsite}</span></div>`);
+  }
+
+  const hasDetails = detailRows.length > 0;
+
   return {
-    html: /*html*/ `<span
-    id="content-expand"
-    class="cursor-pointer gap-1 flex relative items-baseline"
-  >
-    <div id='pin-poi' title='Mark on map'
-    aria-label='Mark on map'
-    role='button' class='absolute z-50 w-7 rounded-md -right-1 text-center border-white-600 border-[1.5px]'>
-      <i class="fa-solid fa-thumbtack text-green-700"></i>
+    html: /*html*/ `
+    <div class="relative z-[1] flex items-start gap-3">
+      <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[rgba(158,197,255,0.28)] bg-[linear-gradient(145deg,rgba(77,156,255,0.32),rgba(161,0,255,0.24))] text-sm text-[#dfeeff] shadow-[inset_0_1px_0_rgba(255,255,255,0.13)]"><i class="fa-solid ${iconName}"></i></div>
+      <div class="min-w-0 flex-1">
+        <div id="content-expand" class="flex cursor-pointer items-start justify-between gap-2 pr-8" role="button" aria-label="Toggle POI details">
+          <h3 class="m-0 break-words font-title text-[0.98rem] font-semibold leading-[1.35] text-[#f7f9ff]" title="${safeName}" aria-label="${safeName}">${safeName}</h3>
+          <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/5 text-xs text-[#9fb5db] ${hasDetails ? '' : 'invisible'}"><i class="fa-solid fa-caret-right"></i></span>
+        </div>
+        ${place ? `<p class="mt-1 flex items-start gap-1.5 font-sans text-[0.78rem] leading-[1.42] text-[#aeb9d1]"><i class="fa-solid fa-location-dot mt-[3px] shrink-0 text-[10px] text-blue-200"></i><span>${safePlace}</span></p>` : ''}
+      </div>
+      <div id="pin-poi" title="Mark on map" aria-label="Mark on map" role="button" class="absolute right-0 top-0 z-10 flex h-7 w-7 cursor-pointer items-center justify-center rounded-[10px] border border-[rgba(143,240,196,0.26)] bg-[rgba(10,22,26,0.72)] text-[#8ff0c4] transition-all duration-150 hover:scale-105 hover:border-[rgba(143,240,196,0.55)] hover:bg-[rgba(18,45,39,0.9)]">
+        <i class="fa-solid fa-thumbtack"></i>
+      </div>
     </div>
-    <div
-      class="w-6 h-6 flex-shrink-0 relative right-2 justify-center items-center inline-flex text-white-300"
-      role="button"
-    >
-      <i class="fa-solid fa-caret-right relative text-lg"></i>
-    </div>
-    <h3
-      class="font-title text-lg max-w-52 lg:group-aria-hidden:max-w-[265px] group-aria-hidden:truncate text-white-50 transition-all duration-1000 font-medium inline -ml-3"
-      title="${safeName}"
-      aria-label="${safeName}"
-    >
-      ${safeName}
-    </h3>
-  </span>
-  <div class="ml-4 flex max-w-full *:text-white-50 flex-col gap-2">
-    ${
-      place
-        ? `<div
-          title="${safePlace}"
-          aria-label="${safePlace}"
-          class="font-sans group-aria-hidden:truncate flex items-baseline gap-2"
-        >
-          <i class="fa-solid fa-location-dot text-xs"></i>
-          <p class="[word-break:break-word] group-aria-hidden:truncate">${safePlace}</p>
-        </div>`
-        : ``
-    }
-    ${
-      rating
-        ? `<div
-          title="Rating: ${safeRating} stars"
-          aria-label="Rating ${safeRating} stars"
-          class="font-sans flex items-baseline gap-2"
-        >
-          <i class="fa-solid fa-star text-[#ffd700] text-xs"></i>${safeRating}
-          <p class="[word-break:break-word] group-aria-hidden:truncate">${safeRating}</p>
-          
-        </div>`
-        : ``
-    }
-    ${
-      openingHours
-        ? `<div
-          title="${safeOpeningHours}"
-          aria-label="${safeOpeningHours}"
-          class="font-sans group-aria-hidden:truncate flex items-baseline gap-2"
-        >
-          <i class="fa-solid fa-clock text-xs"></i>
-          <p class="[word-break:break-word] group-aria-hidden:truncate">${safeOpeningHours}</p>
-        </div>`
-        : ``
-    }
-    ${
-      phone
-        ? `<div
-          title="Phone number: ${safePhone}"
-          aria-label="Phone number: ${safePhone}"
-          class="font-sans flex items-baseline gap-2"
-        >
-          <i class="fa-solid fa-phone text-xs"></i>
-          <p class="[word-break:break-word] group-aria-hidden:truncate">${safePhone}</p>
-        </div>`
-        : ``
-    }
-    ${
-      email
-        ? `<div
-          title="Email address: ${safeEmail}"
-          aria-label="Email address: ${safeEmail}"
-          class="font-sans flex items-baseline gap-2"
-        >
-          <i class="fa-solid fa-envelope text-xs"></i>
-          <p class="[word-break:break-word] group-aria-hidden:truncate">${safeEmail}</p>
-        </div>`
-        : ``
-    }
-    ${
-      website
-        ? `<div
-          title="${safeWebsite}"
-          aria-label="${safeWebsite}"
-          class="font-sans group-aria-hidden:truncate flex items-baseline gap-2"
-        >
-          <i class="fa-solid fa-wifi text-xs"></i>
-          <p class="[word-break:break-word] group-aria-hidden:truncate">${safeWebsite}</p>
-        </div>`
-        : ``
-    }
-  </div>
-</div>`,
+    ${hasDetails ? `<div class="mt-2.5 max-h-[320px] overflow-hidden opacity-100 transition-all duration-300 group-aria-hidden:mt-0 group-aria-hidden:max-h-0 group-aria-hidden:pointer-events-none group-aria-hidden:opacity-0"><div class="grid gap-1.5 border-t border-white/10 pt-2.5">${detailRows.join('')}</div></div>` : ''}
+    `,
     count: [email, openingHours, place, rating, phone, website].filter(
       (val) => val !== null
     ).length,
@@ -882,31 +844,29 @@ function renderHistoricalEventItem(event) {
   const safeThumbnail = escapeUrl(thumbnail, 'libs/css/assets/history-fallback.jpg');
 
   return /*html*/ `
-  <div class='flex items-center justify-between'>
-    <div class='flex sm items-center  w-fit p-2 rounded-md gap-2 m-0 xs:mr-2 xs:ml-0 xs:my-2'>
-      <div class='flex items-center justify-center'><i class="fa-solid fa-calendar-days text-white-300"></i></div>
-      <div class='font-title text-2xl text-white-300'>
-        ${safeYear}
-      </div>
+  <div class="relative z-[1] flex items-center justify-between gap-3">
+    <div class="inline-flex items-center gap-2 rounded-full border border-white/10 bg-black/30 px-2.5 py-1">
+      <i class="fa-solid fa-calendar-days text-xs text-blue-200"></i>
+      <span class="font-title text-sm font-semibold tracking-wide text-white-200">${safeYear}</span>
     </div>
-    <div>
-      <div id='event-select-button'
+    <div id='event-select-button'
       data-event-id="${safeId}"
-      aria-disabled="${
-        noCoords ? 'true' : 'false'
-      }" role='button' aria-label='Highlight event and change time' title='Highlight event and change time' class='relative ${
-    currentlySelected ? 'hidden' : 'block'
-  } bg-gradient-to-r p-1 aria-disabled:cursor-default group/button from-blue-300 font-abel via-purple-500 to-pink-500 aria-disabled:group-hover/whole:text-white-50 text-white-300 z-[25] border-white-300 border rounded-md'>
-        <span >Time travel</span>
-        <div class='absolute inset-0  group-hover/event:group-aria-disabled/button:bg-slate-700/60 group-aria-disabled/button:hover:bg-slate-700/40 w-full h-full rounded-md bg-slate-700/0 z-30'></div>
-      </div>
+      aria-disabled="${noCoords ? 'true' : 'false'}"
+      role='button'
+      aria-label='Highlight event and change time'
+      title='Highlight event and change time'
+      class='relative ${currentlySelected ? 'hidden' : 'block'} z-[25] overflow-hidden rounded-lg border border-white/15 bg-gradient-to-r from-blue-300 via-purple-500 to-pink-500 px-3 py-1.5 font-abel text-sm text-white-50 shadow-[0_6px_18px_rgba(77,156,255,0.25)] transition-transform duration-150 hover:-translate-y-0.5 aria-disabled:cursor-default group/button'>
+      <span>Time travel</span>
+      <div class='absolute inset-0 z-30 h-full w-full rounded-lg bg-slate-700/0 transition-colors group-hover/event:group-aria-disabled/button:bg-slate-700/60 group-aria-disabled/button:hover:bg-slate-700/40'></div>
     </div>
   </div>
-  <div class="rounded-md p-2">
-    <div class='float-left  mt-2 ml-2 mr-2 mb-1 w-24 xs:w-28 items-start rounded-md '>
-      <img class='object-contain w-full h-full rounded-md' src='${safeThumbnail}' />
+  <div class="relative z-[1] mt-3 flex gap-3">
+    <div class="h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-black/40 xs:w-28">
+      <img class="h-full w-full object-cover" src='${safeThumbnail}' alt="Event thumbnail" />
     </div>
-    <div class='font-abel text-lg xs:text-xl text-white-300'>${safeTitle}</div>
+    <div class="min-w-0 flex-1">
+      <p class="font-abel text-[1.05rem] leading-[1.55] text-white-100 xs:text-[1.15rem]">${safeTitle}</p>
+    </div>
   </div>
   `;
 }
@@ -928,14 +888,13 @@ function addHistoricalEventsToSidebar(events) {
     const noCoords = event.latitude === null || event.longitude === null;
 
     return /*html*/ `
-      <div aria-disabled="${
-        noCoords ? 'true' : 'false'
-      }" class='relative group/whole'>
-        <div class='absolute font-title max-w-28 border bg-black/80 border-white-300 rounded-md top-0 right-0 transition-all duration-150 ease-out translate-y-0 group-aria-disabled/whole:group-hover/whole:opacity-100 opacity-0 group-aria-disabled/whole:group-hover/whole:-translate-y-14 p-2 uppercase text-xs text-white-300 font-light'>Coordinates unknown</div>
+      <div aria-disabled="${noCoords ? 'true' : 'false'}" class='group/whole relative mb-4'>
+        <div class='absolute right-0 top-0 z-20 max-w-28 translate-y-0 rounded-xl border border-white/10 bg-black/85 p-2 font-title text-xs font-light uppercase text-white-300 opacity-0 transition-all duration-150 ease-out group-aria-disabled/whole:group-hover/whole:-translate-y-14 group-aria-disabled/whole:group-hover/whole:opacity-100'>Coordinates unknown</div>
         <div id='event-content-item' data-event-id="${escapeHtml(event.id)}"
-        aria-disabled='true' class='flex flex-col group/event rounded-md p-2 aria-disabled:opacity-0 bg-black/40 aria-disabled:-translate-x-2 shadow-[20px_20px_30px_0px_rgba(100,_100,_100,_.3)] mb-4 translate-x-0 opacity-100 transition-all duration-300 ease-in border-[.5px] border-[#663399]'>
-          <div class='absolute flex justify-center items-center bg-white-800/30 rounded-md inset-0 w-full h-full transition-all group-aria-disabled/whole:group-hover/whole:scale-100 scale-110 duration-150 ease-out group-aria-disabled/whole:group-hover/whole:opacity-100 opacity-0 z-20'>
-            <img class='w-28 opacity-30' src='libs/css/assets/error_icon.svg'/>
+          aria-disabled='true'
+          class='group/event relative flex translate-x-0 flex-col overflow-hidden rounded-2xl border border-white/10 bg-[linear-gradient(145deg,rgba(18,23,38,0.94),rgba(25,14,41,0.9))] p-3.5 opacity-100 shadow-[0_12px_28px_rgba(0,0,0,0.22),inset_0_1px_0_rgba(255,255,255,0.05)] transition-all duration-300 ease-in before:pointer-events-none before:absolute before:inset-0 before:content-[''] before:bg-[radial-gradient(circle_at_top_right,rgba(161,0,255,0.16),transparent_48%)] group-hover/whole:border-[rgba(125,175,255,0.4)] group-hover/whole:shadow-[0_16px_36px_rgba(0,0,0,0.32),0_0_0_1px_rgba(77,156,255,0.12),inset_0_1px_0_rgba(255,255,255,0.07)] aria-disabled:-translate-x-2 aria-disabled:opacity-0'>
+          <div class='pointer-events-none absolute inset-0 z-20 flex scale-110 items-center justify-center rounded-2xl bg-white-800/30 opacity-0 transition-all duration-150 ease-out group-aria-disabled/whole:group-hover/whole:scale-100 group-aria-disabled/whole:group-hover/whole:opacity-100'>
+            <img class='w-24 opacity-30' src='libs/css/assets/error_icon.svg' alt='' />
           </div>
           ${html}
         </div>
@@ -1183,16 +1142,25 @@ function pausingPoiSearch(paused) {
 }
 
 function renderSearchSidebarItem(properties) {
-  const name = createFeatureNameForResults(properties, false);
+  const typeIcons = {
+    poi: 'fa-map-location-dot',
+    address: 'fa-location-dot',
+    street: 'fa-road',
+    place: 'fa-city',
+    locality: 'fa-city',
+    country: 'fa-flag',
+    region: 'fa-map',
+    district: 'fa-map',
+  };
+
+  const featureType = properties.feature_type || 'place';
+  const iconName = typeIcons[featureType] || 'fa-location-dot';
 
   return /*html*/ `
-      <i
-        class="fa-solid fa-location-dot text-lg pl-2 group-odd:text-purple-500 group-even:text-white-50"
-      ></i>
-      <div class="max-w-56 w-full">
-        ${name}
-      </div>
-    `;
+    <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[rgba(158,197,255,0.28)] bg-[linear-gradient(145deg,rgba(77,156,255,0.32),rgba(161,0,255,0.24))] text-sm text-[#dfeeff] shadow-[inset_0_1px_0_rgba(255,255,255,0.13)]"><i class="fa-solid ${iconName}"></i></div>
+    <div class="relative z-[1] min-w-0 flex-1">${createFeatureNameForResults(properties, false)}</div>
+    <span class="relative z-[1] flex h-5 w-5 shrink-0 items-center justify-center text-[0.65rem] text-[#8ea1c2] opacity-55 transition-all group-hover:translate-x-0.5 group-hover:text-[#cfe2ff] group-hover:opacity-100"><i class="fa-solid fa-chevron-right"></i></span>
+  `;
 }
 
 function addMarkersSourceAndLayer(features) {
@@ -1436,7 +1404,7 @@ function appendSearchResults(results) {
             data-poi-id="${escapeHtml(res.properties.mapbox_id)}"
             title="Mark result on map"
             aria-label="Mark result on map"
-            class="flex gap-4 transition-all duration-300  ease-in aria-disabled:scale-75 aria-disabled:opacity-0 scale-100 opacity-100 items-center group mb-3 p-2 rounded-md border-2 odd:border-purple-500 even:border-white-50 bg-black/50"
+            class="relative w-full overflow-hidden rounded-2xl border border-white/10 bg-[linear-gradient(145deg,rgba(18,23,38,0.94),rgba(25,14,41,0.9))] shadow-[0_12px_28px_rgba(0,0,0,0.22),inset_0_1px_0_rgba(255,255,255,0.05)] transition-all duration-300 ease-in before:pointer-events-none before:absolute before:inset-0 before:content-[''] before:bg-[radial-gradient(circle_at_top_right,rgba(77,156,255,0.16),transparent_46%)] hover:-translate-y-0.5 hover:border-[rgba(125,175,255,0.4)] hover:shadow-[0_16px_36px_rgba(0,0,0,0.32),0_0_0_1px_rgba(77,156,255,0.12),inset_0_1px_0_rgba(255,255,255,0.07)] group mb-3 flex scale-100 cursor-pointer items-center gap-3 px-3.5 py-3.5 opacity-100 aria-disabled:scale-75 aria-disabled:opacity-0"
           >
           ${html}
           </div>`;
@@ -1464,56 +1432,45 @@ function createFeatureNameForResults(feature, popout) {
   const safePlaceFormatted = escapeHtml(place_formatted);
   const safeNamePreferred = escapeHtml(name_preferred);
 
-  let title;
-  let subtitle;
-
-  if (popout) {
-    title = 'text-sm';
-    subtitle = 'text-white-900 text-[13px]';
-  } else {
-    title = 'text-xl mr-1 font-title font-bold text-white-50';
-    subtitle = 'font-sans font-semibold text-white-300 text-lg';
-  }
+  let title = '';
+  let subtitle = '';
 
   if (feature_type === 'poi') {
-    return /*html*/ `<span class='${title}'>${safeName}, </span><span class='${subtitle}'>${safeFullAddress}</span>`;
+    title = safeName;
+    subtitle = safeFullAddress;
   } else if (feature_type === 'address') {
-    if (popout) {
-      return safeFullAddress;
-    } else {
-      return /*html*/ `<span class='${subtitle}'>
-      ${safeFullAddress}
-    </span>`;
-    }
+    title = safeFullAddress;
   } else if (
     feature_type === 'street' ||
     feature_type === 'place' ||
     feature_type === 'locality'
   ) {
-    return /*html*/ `<span class='${title}'>${
-      safeNamePreferred || safeName
-    }, </span><span class='${subtitle}'>${safePlaceFormatted}</span>`;
+    title = safeNamePreferred || safeName;
+    subtitle = safePlaceFormatted;
   } else if (feature_type === 'country') {
-    if (popout) {
-      return safeName;
-    } else {
-      return /*html*/ `<span class='${subtitle}'>
-      ${safeName}
-    </span>`;
-    }
+    title = safeName;
   } else if (feature_type === 'region' || feature_type === 'district') {
-    return /*html*/ `<span class='${title}'>${safeName}, </span><span class='${subtitle}'>${
-      safePlaceFormatted || safeNamePreferred
-    }</span>`;
+    title = safeName;
+    subtitle = safePlaceFormatted || safeNamePreferred;
   } else {
-    if (popout) {
-      return safePlaceFormatted || safeNamePreferred;
-    } else {
-      return /*html*/ `<span class='${subtitle}'>
-      ${safePlaceFormatted || safeNamePreferred}
-    </span>`;
-    }
+    title = safePlaceFormatted || safeNamePreferred;
   }
+
+  if (popout) {
+    return subtitle
+      ? `<span class="font-semibold">${title}</span><span class="text-slate-500"> · ${subtitle}</span>`
+      : `<span class="font-semibold">${title}</span>`;
+  }
+
+  const label = String(feature_type || 'place')
+    .replace(/_/g, ' ')
+    .replace(/^./, (char) => char.toUpperCase());
+
+  return /*html*/ `
+    <div class="mb-0.5 font-title text-[0.56rem] font-semibold uppercase tracking-[0.15em] text-[#8ab8ff]">${escapeHtml(label)}</div>
+    <div class="break-words font-title text-[0.94rem] font-semibold leading-[1.35] text-[#f7f9ff]">${title || 'Unknown place'}</div>
+    ${subtitle ? `<div class="mt-1 break-words font-sans text-[0.77rem] leading-[1.42] text-[#aeb9d1]">${subtitle}</div>` : ''}
+  `;
 }
 
 async function returnToDefaultHistoryMap() {

@@ -145,4 +145,3 @@
         echo json_encode(['error' => 'Invalid endpoint', 'details' => 'Endpoint must be forward or reverse']);
         exit;
     }
-}

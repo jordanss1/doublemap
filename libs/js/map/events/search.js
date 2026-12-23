@@ -1,24 +1,51 @@
 /// <reference path="../../jquery.js" />
 
 let locToCategoryTimer;
+let searchLoading = false;
 
 mapPromise.then((map) => {
   const performSearch = async (value) => {
-    if (value.length && !searchLoading) {
-      if (chosenCountryISO) {
-        await updateChosenCountryState();
+    const term = String(value ?? '').trim();
+
+    if (!term || searchLoading) return;
+
+    if (chosenCountryISO) {
+      await updateChosenCountryState();
+    }
+
+    $('#search-container-inside').removeClass('outline-3');
+    $('#search-container-inside').addClass('outline-0');
+
+    if (searchResults.length) {
+      const selectedResult = searchResults.find(
+        (result) =>
+          result.properties.name?.toLowerCase() === term.toLowerCase() ||
+          result.properties.full_address?.toLowerCase() === term.toLowerCase()
+      );
+
+      markAndPanToSearchResult(selectedResult || searchResults[0]);
+      return;
+    }
+
+    searchLoading = true;
+
+    try {
+      const normalizedTerm = term
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+
+      await getSearchResults(normalizedTerm);
+
+      if (searchResults.length) {
+        markAndPanToSearchResult(searchResults[0]);
       }
-
-      $('#search-container-inside').removeClass('outline-3');
-      $('#search-container-inside').addClass('outline-0');
-
-      markAndPanToSearchResult(searchResults[0]);
+    } catch (err) {
+      addErrorToMap('Search failed - try again');
+    } finally {
+      searchLoading = false;
     }
   };
-
-  $('#search').on('touchend click', function () {
-    e.stopPropagation();
-  });
 
   $('#search').on('keydown', async (e) => {
     if (disableAllButtons) return;
@@ -44,8 +71,9 @@ mapPromise.then((map) => {
     }
   });
 
-  $('#search-button').on('touchend click', async (e) => {
+  $('#search-button').on('click', async (e) => {
     e.preventDefault();
+    e.stopPropagation();
 
     if (disableAllButtons) return;
 
@@ -78,6 +106,10 @@ mapPromise.then((map) => {
 
           expandSidebar(true);
         }
+
+        setTimeout(() => {
+          $('#search').trigger('focus');
+        }, 50);
       }
     } else {
       await performSearch(value);
@@ -288,6 +320,8 @@ mapPromise.then((map) => {
             currentPois = newPois;
 
             addPoiSourceAndLayer(newPois, 'chosen-pois');
+          } catch (err) {
+            addErrorToMap('Problem fetching POIs');
           } finally {
             changePanelSpinners(false);
             $('#search-popout').attr('aria-disabled', 'true');
@@ -335,12 +369,16 @@ mapPromise.then((map) => {
               duration: 2500,
             });
 
-            const newPois = await getOverpassPois(bounds, category);
+            try {
+              const newPois = await getOverpassPois(bounds, category);
 
-            previousPois = [...currentPois];
-            currentPois = newPois;
+              previousPois = [...currentPois];
+              currentPois = newPois;
 
-            addPoiSourceAndLayer(newPois, 'chosen-pois');
+              addPoiSourceAndLayer(newPois, 'chosen-pois');
+            } catch (err) {
+              addErrorToMap('Problem fetching POIs');
+            }
           }, 50);
         } else {
           // couldn't find area to search

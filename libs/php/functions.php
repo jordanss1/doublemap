@@ -91,43 +91,84 @@
         } 
     }
 
-   
 
-         function fetchOverpassQuery($query) { 
-        $url = 'https://overpass.kumi.systems/api/interpreter'; 
-        $ch = curl_init($url); 
+    function fetchOverpassQuery($query) {
+        $defaultEndpoints = [
+            'https://overpass-api.de/api/interpreter',
+            'https://overpass.kumi.systems/api/interpreter',
+            'https://overpass.private.coffee/api/interpreter',
+            'https://overpass.openstreetmap.fr/api/interpreter',
+        ];
 
-        if (!$ch) { 
-                return [ 'error' => 'Failed to initialise Overpass cURL', 'details' => 'curl_init() failed' ]; 
-        } 
-            
-        curl_setopt_array($ch, [ CURLOPT_RETURNTRANSFER => true, CURLOPT_POST => true, CURLOPT_POSTFIELDS => 
-        
-        http_build_query([ 'data' => $query ]), CURLOPT_HTTPHEADER => [ 'Content-Type: application/x-www-form-urlencoded', 'Accept: application/json', 'User-Agent: MyApp/1.0' ], CURLOPT_CONNECTTIMEOUT => 10, CURLOPT_TIMEOUT => 60, ]); 
-        
-        $response = curl_exec($ch); 
-        
-        if ($response === false) { $error = curl_error($ch); curl_close($ch); 
-            return [ 'error' => 'Overpass request failed', 'details' => $error ]; 
-            } 
-        
-        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch); 
-        
-        if ($httpCode !== 200) { 
-            return [ 'error' => "Overpass API error (HTTP $httpCode)", 'details' => $response ]; 
-        } 
-        $decoded = json_decode($response, true); 
-        
-        if ($decoded === null && json_last_error() !== JSON_ERROR_NONE) { 
-            return [ 'error' => 'Failed to decode Overpass response', 'details' => json_last_error_msg() ]; 
-        } 
-        
-        if (isset($decoded['remark'])) { 
-            return [ 'error' => 'Overpass returned an error', 'details' => $decoded['remark'] ]; 
-                
-        } 
-                
-        return $decoded; 
+        $configuredEndpoints = $_ENV['OVERPASS_URL'] ?? $_ENV['OVERPASS_ENDPOINTS'] ?? '';
+        $endpoints = array_values(array_filter(array_map('trim', explode(',', (string)$configuredEndpoints))));
+        if (!count($endpoints)) {
+            $endpoints = $defaultEndpoints;
+        }
+
+        $lastError = 'No Overpass API endpoint was reachable';
+
+        foreach ($endpoints as $endpoint) {
+            $url = $endpoint . (str_contains($endpoint, '?') ? '&' : '?') . http_build_query(['data' => $query]);
+            $ch = curl_init();
+
+            if (!$ch) {
+                $lastError = 'Failed to initialise Overpass cURL';
+                continue;
+            }
+
+            curl_setopt_array($ch, [
+                CURLOPT_URL => $url,
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_HTTPGET => true,
+                CURLOPT_HTTPHEADER => [
+                    'Accept: application/json',
+                    'User-Agent: DoubleMap/1.0',
+                ],
+                CURLOPT_CONNECTTIMEOUT => 5,
+                CURLOPT_TIMEOUT => 25,
+            ]);
+
+            $response = curl_exec($ch);
+            $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            $curlError = curl_error($ch);
+            curl_close($ch);
+
+            if ($response === false) {
+                $lastError = 'Overpass request failed';
+                error_log("Overpass endpoint failed ($endpoint): $curlError");
+                continue;
+            }
+
+            if ($httpCode !== 200) {
+                $lastError = "Overpass API error (HTTP $httpCode)";
+                error_log("Overpass endpoint returned HTTP $httpCode: $endpoint");
+                continue;
+            }
+
+            $decoded = json_decode($response, true);
+
+            if (!is_array($decoded) || json_last_error() !== JSON_ERROR_NONE) {
+                $lastError = 'Failed to decode Overpass response';
+                error_log("Overpass endpoint returned a non-JSON response: $endpoint");
+                continue;
+            }
+
+            if (isset($decoded['remark'])) {
+                $lastError = 'Overpass returned an error';
+                error_log("Overpass error from $endpoint: " . $decoded['remark']);
+                continue;
+            }
+
+            if (!isset($decoded['elements']) || !is_array($decoded['elements'])) {
+                $lastError = 'Invalid Overpass response';
+                continue;
+            }
+
+            return $decoded;
+        }
+
+        return ['error' => 'Overpass request failed', 'details' => $lastError];
     }
 
      function fetchApiCall ($url, $endOnError, $wikipedia = false, $headers = []) {

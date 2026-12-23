@@ -7,6 +7,14 @@
     @apply !bg-[conic-gradient(from_15deg_at_82%_10%,#a100ff_0_7%,#4d9cff_26%,#5c2970_26%_32%,_#0000_30%_100%),_linear-gradient(to_left,_black_45%,_#22062d_75%)] !max-w-2xl w-full !text-white-50 !p-4 !shadow-[0px_0px_20px_rgba(100,100,100)_inset,0px_0px_10px_#fff5_!important] !rounded-md;
   }
 
+  .history_country_popup .mapboxgl-popup-content {
+    @apply !w-full !max-w-none !overflow-hidden !rounded-[22px] !border !border-[rgba(145,178,255,0.22)] !bg-[#080b16] !p-0 !font-sans !text-[#f2f6ff] !shadow-[0_30px_90px_rgba(0,0,0,0.7),0_0_0_1px_rgba(255,255,255,0.04)_inset];
+  }
+
+  .history_country_popup .mapboxgl-popup-tip {
+    @apply !border-b-[#080b16] !border-t-[#080b16];
+  }
+
   input[type='range'] {
     @apply appearance-none;
   }
