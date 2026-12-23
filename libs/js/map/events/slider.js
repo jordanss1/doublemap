@@ -365,7 +365,7 @@ function appendGPTFetchMessages() {
   const elements = [
     /*html*/ `<div
     aria-disabled="true"
-    class="aria-disabled:-translate-x-3 tracking-wider aria-disabled:opacity-0 opacity-100 translate-x-0 transition-all duration-300 ease-in-out text-3xl p-1 text-white-300"
+    class="aria-disabled:-translate-x-3 tracking-wider aria-disabled:opacity-0 opacity-100 translate-x-0 transition-all duration-300 ease-in-out text-xl sm:text-3xl p-1 text-white-300"
   >
     <span>
       Stay
@@ -377,7 +377,7 @@ function appendGPTFetchMessages() {
   </div>`,
     /*html*/ `<div
               aria-disabled="true"
-              class="aria-disabled:translate-x-3 tracking-wider aria-disabled:opacity-0 opacity-100 translate-x-0 transition-all duration-300 ease-in-out text-3xl p-1 text-white-300"
+              class="aria-disabled:translate-x-3 tracking-wider aria-disabled:opacity-0 opacity-100 translate-x-0 transition-all duration-300 ease-in-out text-xl sm:text-3xl p-1 text-white-300"
             >
               <span>
               Chat GPT is working<span class="font-semibold"> hard</span>
@@ -386,7 +386,7 @@ function appendGPTFetchMessages() {
               </span>
             </div>`,
     /*html*/ `<div  aria-disabled="true"
-              class="aria-disabled:-translate-x-3 tracking-wider aria-disabled:opacity-0 opacity-100 translate-x-0 transition-all duration-300 ease-in-out text-3xl p-1 text-white-300">Be patient please, coords coming right up!</div>`,
+              class="aria-disabled:-translate-x-3 tracking-wider aria-disabled:opacity-0 opacity-100 translate-x-0 transition-all duration-300 ease-in-out text-xl sm:text-3xl p-1 text-white-300">Be patient please, coords coming right up!</div>`,
   ];
 
   $('#message').empty().append(elements[intervalIndex]);

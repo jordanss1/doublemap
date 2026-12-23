@@ -17,6 +17,15 @@ const selectedEventFog = {
   'star-intensity': 0.4,
 };
 
+// Namespace custom sprite icons so they cannot collide with a style's own
+// iconset; duplicate names make Mapbox abort its sprite load and skip marking
+// workers as sprite-ready, which prevents all vector tiles from rendering.
+const POI_ICON_PREFIX = 'doublemap-poi-';
+
+function getPoiIconId(iconName) {
+  return `${POI_ICON_PREFIX}${iconName}`;
+}
+
 function nightNavStyles(map) {
   map.setFog({
     color: 'rgb(11, 11, 25)',
@@ -378,7 +387,7 @@ function addPoiSourceAndLayer(pois, layerId, overridePause = false) {
   const iconArray = categoryList.flatMap(({ icon, canonical_id, color }) => {
     colorArray.push([canonical_id, color]);
 
-    return [canonical_id, icon];
+    return [canonical_id, getPoiIconId(icon)];
   });
 
   const textColor =
@@ -472,7 +481,7 @@ function addPoiSourceAndLayer(pois, layerId, overridePause = false) {
           'match',
           ['get', 'canonical_id'],
           ...iconArray,
-          'marker-15',
+          getPoiIconId('marker-15'),
         ],
         'icon-size': 0.5,
         'text-font': ['Open Sans Regular', 'Arial Unicode MS Regular'],
@@ -602,11 +611,6 @@ function setMapPaddingLeft(left) {
   }
 
   updateTopPanelPadding();
-
-  const messageBg = document.getElementById('message-bg');
-  if (messageBg) {
-    messageBg.style.paddingLeft = `${paddingLeft}px`;
-  }
 }
 
 function clearSidebarContent() {
@@ -1314,13 +1318,21 @@ async function retrieveAndApplyIcons(token) {
     window.devicePixelRatio > 1 ? '@2x' : ''
   }`;
 
-  map.loadImage(
-    'https://docs.mapbox.com/mapbox-gl-js/assets/custom_marker.png',
-    (error, image) => {
-      if (error) throw error;
-      map.addImage('custom-marker', image, { sdf: true });
-    }
-  );
+  if (!map.hasImage('custom-marker')) {
+    map.loadImage(
+      'https://docs.mapbox.com/mapbox-gl-js/assets/custom_marker.png',
+      (error, image) => {
+        if (error) {
+          console.error('Unable to load custom marker image:', error);
+          return;
+        }
+
+        if (image && !map.hasImage('custom-marker')) {
+          map.addImage('custom-marker', image, { sdf: true });
+        }
+      }
+    );
+  }
 
   const [spriteJson, spriteImage] = await Promise.all([
     $.ajax({
@@ -1339,7 +1351,10 @@ async function retrieveAndApplyIcons(token) {
 
   Object.keys(spriteJson).forEach((iconName) => {
     const icon = spriteJson[iconName];
+    const imageName = getPoiIconId(iconName);
     try {
+      if (map.hasImage(imageName)) return;
+
       const canvas = document.createElement('canvas');
       const ctx = canvas.getContext('2d');
       canvas.width = icon.width;
@@ -1359,12 +1374,12 @@ async function retrieveAndApplyIcons(token) {
 
       const iconImage = ctx.getImageData(0, 0, icon.width, icon.height);
 
-      if (!map.hasImage(iconName)) {
-        map.addImage(iconName, iconImage, {
-          sdf: icon.sdf || false,
-        });
-      }
-    } catch (error) {}
+      map.addImage(imageName, iconImage, {
+        sdf: icon.sdf || false,
+      });
+    } catch (error) {
+      console.error(`Error adding icon ${iconName}:`, error);
+    }
   });
 }
 
