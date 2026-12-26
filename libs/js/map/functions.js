@@ -26,6 +26,16 @@ function getPoiIconId(iconName) {
   return `${POI_ICON_PREFIX}${iconName}`;
 }
 
+function normalizeHistoricalEvents(events) {
+  if (Array.isArray(events)) return events;
+
+  if (events && typeof events === 'object') {
+    return Object.values(events);
+  }
+
+  return [];
+}
+
 function nightNavStyles(map) {
   map.setFog({
     color: 'rgb(11, 11, 25)',
@@ -332,7 +342,7 @@ function applyHistoryHtml(enabled) {
     ).removeClass('invisible');
     $('#history-category').addClass('hidden');
 
-    if (window.innerWidth <= 768) {
+    if (window.innerWidth < 1024) {
       $('#search-container').attr('aria-expanded', 'false');
     }
 
@@ -935,9 +945,10 @@ function renderHistoricalEventItem(event) {
   const { event_year, thumbnail, title, latitude, longitude, id } = event;
 
   const currentlySelected =
-    selectedHistoricalEvent && selectedHistoricalEvent.id === id;
+    selectedHistoricalEvent &&
+    String(selectedHistoricalEvent.id) === String(id);
 
-  const noCoords = latitude === null || longitude === null;
+  const noCoords = latitude == null || longitude == null;
 
   let formattedYear =
     event_year < 0 ? `${Math.abs(event_year)} BC` : `${event_year}`;
@@ -986,7 +997,7 @@ function addHistoricalEventsToSidebar(events) {
 
   $('#content-chosen').attr('aria-disabled', 'true');
 
-  const eventList = Array.isArray(events) ? events : [];
+  const eventList = normalizeHistoricalEvents(events);
 
   if (!eventList.length) {
     $('#content-results').empty();
@@ -998,11 +1009,15 @@ function addHistoricalEventsToSidebar(events) {
   const sortedHtmlEvents = eventList.map((event) => {
     const html = renderHistoricalEventItem(event);
 
-    const noCoords = event.latitude === null || event.longitude === null;
+    const noCoords = event.latitude == null || event.longitude == null;
 
     return /*html*/ `
       <div aria-disabled="${noCoords ? 'true' : 'false'}" class='group/whole relative mb-4'>
-        <div class='absolute right-0 top-0 z-20 max-w-28 translate-y-0 rounded-xl border border-white/10 bg-black/85 p-2 font-title text-xs font-light uppercase text-white-300 opacity-0 transition-all duration-150 ease-out group-aria-disabled/whole:group-hover/whole:-translate-y-14 group-aria-disabled/whole:group-hover/whole:opacity-100'>Coordinates unknown</div>
+        ${
+          noCoords
+            ? `<div class='pointer-events-none absolute right-0 top-0 z-20 max-w-28 translate-y-0 rounded-xl border border-white/10 bg-black/85 p-2 font-title text-xs font-light uppercase text-white-300 opacity-0 transition-all duration-150 ease-out group-aria-disabled/whole:group-hover/whole:-translate-y-14 group-aria-disabled/whole:group-hover/whole:opacity-100'>Coordinates unknown</div>`
+            : ''
+        }
         <div id='event-content-item' data-event-id="${escapeHtml(event.id)}"
           aria-disabled='true'
           class='group/event relative flex translate-x-0 flex-col overflow-hidden rounded-2xl border border-white/10 bg-[linear-gradient(145deg,rgba(18,23,38,0.94),rgba(25,14,41,0.9))] p-3.5 opacity-100 shadow-[0_12px_28px_rgba(0,0,0,0.22),inset_0_1px_0_rgba(255,255,255,0.05)] transition-all duration-300 ease-in before:pointer-events-none before:absolute before:inset-0 before:content-[''] before:bg-[radial-gradient(circle_at_top_right,rgba(161,0,255,0.16),transparent_48%)] group-hover/whole:border-[rgba(125,175,255,0.4)] group-hover/whole:shadow-[0_16px_36px_rgba(0,0,0,0.32),0_0_0_1px_rgba(77,156,255,0.12),inset_0_1px_0_rgba(255,255,255,0.07)] aria-disabled:-translate-x-2 aria-disabled:opacity-0'>
@@ -1102,13 +1117,29 @@ async function createChosenEventPopup() {
 }
 
 async function changeYearAndMapEvent(event) {
+  const { event_year, event_date, id } = event;
+  const latitude = Number(event.latitude);
+  const longitude = Number(event.longitude);
+
+  if (
+    event.latitude == null ||
+    event.longitude == null ||
+    !Number.isFinite(latitude) ||
+    !Number.isFinite(longitude) ||
+    latitude < -90 ||
+    latitude > 90 ||
+    longitude < -180 ||
+    longitude > 180
+  ) {
+    selectedHistoricalEvent = null;
+    return;
+  }
+
   disableAllButtons = true;
   disableMapInteraction(true);
   changePanelSpinners(true);
   expandSidebar(false);
   removeAllButtons(true);
-
-  const { event_year, longitude, latitude, event_date, id } = event;
 
   let zoom = 2;
 
@@ -1167,22 +1198,23 @@ async function changeYearAndMapEvent(event) {
       disableAllButtons = true;
       disableMapInteraction(true);
 
-      if (!eventPopup) {
-        try {
+      try {
+        if (!eventPopup) {
           await createChosenEventPopup();
-
-          await flyToPromise({
-            center: [longitude, latitude],
-            speed: 0.5,
-            zoom: 3.5,
-            duration: 2000,
-          });
-        } catch (err) {
-        } finally {
-          disableAllButtons = false;
-          disableMapInteraction(false);
-          changePanelSpinners(false);
         }
+
+        await flyToPromise({
+          center: [longitude, latitude],
+          speed: 0.5,
+          zoom: 3.5,
+          duration: 2000,
+        });
+      } catch (err) {
+        console.error('Unable to focus historical event:', err);
+      } finally {
+        disableAllButtons = false;
+        disableMapInteraction(false);
+        changePanelSpinners(false);
       }
     });
 
@@ -1655,7 +1687,12 @@ async function flyToPromise(options) {
       resolve();
     });
 
-    map.flyTo(options);
+    try {
+      map.flyTo(options);
+    } catch (err) {
+      console.error('Unable to fly to location:', err);
+      resolve();
+    }
   });
 }
 

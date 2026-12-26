@@ -192,19 +192,32 @@ $('#content-chosen').on('click', '#search-chosen', function (e) {
 $('#content-results').on('click', '#event-select-button', function (e) {
   if (disableAllButtons) return;
 
+  const eventId = $(this).attr('data-event-id');
   const foundEvent = historicalEvents.find(
-    (event) => event.id === +$(this).attr('data-event-id')
+    (event) => String(event.id) === String(eventId)
   );
+
+  if (!foundEvent) return;
+
+  const latitude = Number(foundEvent.latitude);
+  const longitude = Number(foundEvent.longitude);
 
   let alreadySelected = false;
 
   if (selectedHistoricalEvent) {
-    alreadySelected = foundEvent.id === selectedHistoricalEvent.id;
+    alreadySelected =
+      String(foundEvent.id) === String(selectedHistoricalEvent.id);
   }
 
   if (
     foundEvent.latitude == null ||
     foundEvent.longitude == null ||
+    !Number.isFinite(latitude) ||
+    !Number.isFinite(longitude) ||
+    latitude < -90 ||
+    latitude > 90 ||
+    longitude < -180 ||
+    longitude > 180 ||
     alreadySelected
   )
     return;
@@ -215,10 +228,10 @@ $('#content-results').on('click', '#event-select-button', function (e) {
 });
 
 $('#content-results').on('pointerenter', '#event-content-item', function (e) {
-  const hoveredId = +$(this).attr('data-event-id');
+  const hoveredId = String($(this).attr('data-event-id'));
 
   historyMarkerGroup.forEach((marker) => {
-    const markerId = +$(marker._element).attr('data-event-id');
+    const markerId = String($(marker._element).attr('data-event-id'));
 
     if (hoveredId === markerId) {
       $(marker._element).attr('aria-expanded', 'true');
@@ -240,10 +253,10 @@ $('#content-results').on('pointerenter', '#event-content-item', function (e) {
 });
 
 $('#content-results').on('pointerleave', '#event-content-item', function (e) {
-  const hoveredId = +$(this).attr('data-event-id');
+  const hoveredId = String($(this).attr('data-event-id'));
 
   historyMarkerGroup.forEach((marker) => {
-    const markerId = +$(marker._element).attr('data-event-id');
+    const markerId = String($(marker._element).attr('data-event-id'));
 
     if (hoveredId === markerId) {
       $(marker._element).attr('aria-expanded', 'false');

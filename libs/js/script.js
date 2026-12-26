@@ -9,7 +9,7 @@ mapPromise.then(async (map) => {
     const { data } = await $.ajax({
       url: "/api/ipinfo",
       method: "GET",
-      data: "json",
+      dataType: "json",
     });
 
     userGeo = data;

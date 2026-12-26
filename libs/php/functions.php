@@ -581,8 +581,7 @@
     function requestCoordsWithEvents ($events) {
         $eventBatches = array_chunk($events, 10);
 
-        $completedEvents = [];
-        $failedEvents = [];
+        $allCompletedEvents = [];
 
         foreach ($eventBatches as $eventBatch) {
             $completedEvents = [];
@@ -638,5 +637,12 @@
             }
 
             updateEventsInDB($failedEvents, $completedEvents);
+
+            $allCompletedEvents = array_merge(
+                $allCompletedEvents,
+                $completedEvents
+            );
+        }
+
+        return $allCompletedEvents;
     }
-}

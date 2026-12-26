@@ -15,6 +15,7 @@ mapPromise.then((map) => {
 
     $('#search-container-inside').removeClass('outline-3');
     $('#search-container-inside').addClass('outline-0');
+    $('#search-popout').attr('aria-disabled', 'true');
 
     if (searchResults.length) {
       const selectedResult = searchResults.find(
@@ -84,7 +85,7 @@ mapPromise.then((map) => {
     const searchExpanded =
       $('#search-container').attr('aria-expanded') === 'true';
 
-    if (window.innerWidth <= 768) {
+    if (window.innerWidth < 1024) {
       if (searchExpanded) {
         await performSearch(value);
       } else {
@@ -119,8 +120,12 @@ mapPromise.then((map) => {
   let reverseLookupTimeout;
   let searchTimer;
 
-  $('#search').on('focus', ({ target }) => {
+  $('#search').on('focusin', ({ target }) => {
     if (disableAllButtons) return;
+
+    if (window.innerWidth < 1024) {
+      $('#search-container').attr('aria-expanded', 'true');
+    }
 
     $('#search-container-inside').removeClass('outline-0');
     $('#search-container-inside').addClass('outline-3');
@@ -322,7 +327,7 @@ mapPromise.then((map) => {
             changePanelSpinners(false);
             $('#search-popout').attr('aria-disabled', 'true');
 
-            if (window.innerWidth <= 768) {
+            if (window.innerWidth < 1024) {
               $('#search-container').attr('aria-expanded', 'false');
             }
           }
@@ -387,7 +392,7 @@ mapPromise.then((map) => {
 
         $('#search-popout').attr('aria-disabled', 'true');
 
-        if (window.innerWidth <= 768) {
+        if (window.innerWidth < 1024) {
           $('#search-container').attr('aria-expanded', 'false');
         }
       }

@@ -442,9 +442,11 @@ const loadImageManually = (url) => {
 };
 
 async function createMarkersFromHistoricalEvents(data) {
+  const events = normalizeHistoricalEvents(data);
+
   removeMarkers();
 
-  for (const event of data) {
+  for (const event of events) {
     if (event.latitude == null || event.longitude == null) continue;
 
     const latitude = Number(event.latitude);
@@ -488,19 +490,32 @@ async function createMarkersFromHistoricalEvents(data) {
 
       if (disableAllButtons) return;
 
+      const eventId = $(this).attr('data-event-id');
       const foundEvent = historicalEvents.find(
-        (event) => event.id === +$(this).attr('data-event-id')
+        (event) => String(event.id) === String(eventId)
       );
+
+      if (!foundEvent) return;
+
+      const latitude = Number(foundEvent.latitude);
+      const longitude = Number(foundEvent.longitude);
 
       let alreadySelected = false;
 
       if (selectedHistoricalEvent) {
-        alreadySelected = foundEvent.id === selectedHistoricalEvent.id;
+        alreadySelected =
+          String(foundEvent.id) === String(selectedHistoricalEvent.id);
       }
 
       if (
         foundEvent.latitude == null ||
         foundEvent.longitude == null ||
+        !Number.isFinite(latitude) ||
+        !Number.isFinite(longitude) ||
+        latitude < -90 ||
+        latitude > 90 ||
+        longitude < -180 ||
+        longitude > 180 ||
         alreadySelected
       )
         return;
@@ -545,20 +560,21 @@ async function getWikipediaEvents(day, month) {
   if (map.getZoom() <= 2) zoom = map.getZoom() - 0.5;
 
   try {
-    const { data, complete } = await $.ajax({
+    const fetchResponse = await $.ajax({
       url: `/api/wikipedia/events?action=fetch&day=${day}&month=${month}`,
       method: 'GET',
       dataType: 'json',
     });
 
-    console.log(data);
+    const data = normalizeHistoricalEvents(fetchResponse.data);
+    const complete = fetchResponse.complete;
 
     addHistoricalEventsToSidebar(data);
     changeExitButton(false, `Exit events from ${month}/${day}`);
 
     historicalEvents = data;
 
-    if (complete) {
+    if (complete && data.length) {
       await new Promise((resolve) => setTimeout(() => resolve(), 500));
 
       await flyToPromise({
@@ -580,7 +596,7 @@ async function getWikipediaEvents(day, month) {
       appendGPTFetchMessages();
 
       try {
-        const { data } = await $.ajax({
+        const updateResponse = await $.ajax({
           url: `/api/wikipedia/events?action=update&day=${day}&month=${month}`,
           method: 'POST',
           headers: {
@@ -589,9 +605,17 @@ async function getWikipediaEvents(day, month) {
           dataType: 'json',
         });
 
-        addHistoricalEventsToSidebar(data);
+        const updatedEvents = normalizeHistoricalEvents(updateResponse.data);
 
-        historicalEvents = data;
+        if (!updatedEvents.length) {
+          throw new Error(
+            'No historical events returned from coordinate update'
+          );
+        }
+
+        addHistoricalEventsToSidebar(updatedEvents);
+
+        historicalEvents = updatedEvents;
 
         await new Promise((resolve) => setTimeout(() => resolve(), 500));
 
@@ -601,7 +625,7 @@ async function getWikipediaEvents(day, month) {
           duration: 2000,
         });
 
-        await createMarkersFromHistoricalEvents(data);
+        await createMarkersFromHistoricalEvents(updatedEvents);
 
         setLayerVisibility('hovered-country-fill', 'none');
         setLayerVisibility('hovered-country-line', 'none');
@@ -610,20 +634,26 @@ async function getWikipediaEvents(day, month) {
       } catch (err) {
         console.error('Unable to update historical event coordinates:', err);
 
-        let fallbackData = historicalEvents;
+        let fallbackData = normalizeHistoricalEvents(historicalEvents);
 
         try {
-          const { data } = await $.ajax({
+          const fallbackResponse = await $.ajax({
             url: `/api/wikipedia/events?action=fetch&day=${day}&month=${month}`,
             method: 'GET',
             dataType: 'json',
           });
 
-          if (Array.isArray(data) && data.length) {
-            fallbackData = data;
+          const fetchedData = normalizeHistoricalEvents(fallbackResponse.data);
+
+          if (fetchedData.length) {
+            fallbackData = fetchedData;
           }
         } catch (fallbackErr) {
           console.error('Unable to reload historical events:', fallbackErr);
+        }
+
+        if (!fallbackData.length) {
+          fallbackData = normalizeHistoricalEvents(data);
         }
 
         addHistoricalEventsToSidebar(fallbackData);
@@ -642,10 +672,27 @@ async function getWikipediaEvents(day, month) {
       }
     }
   } catch (err) {
-    addErrorToMap('Problem retrieving events - try again');
-    changeExitButton(true);
-    expandSidebar(false);
-    clearSidebarContent();
+    console.error('Unable to retrieve historical events:', err);
+
+    const fallbackEvents = normalizeHistoricalEvents(historicalEvents);
+
+    if (fallbackEvents.length) {
+      addHistoricalEventsToSidebar(fallbackEvents);
+
+      try {
+        await createMarkersFromHistoricalEvents(fallbackEvents);
+      } catch (markerErr) {
+        console.error(
+          'Unable to restore historical event markers:',
+          markerErr
+        );
+      }
+    } else {
+      addErrorToMap('Problem retrieving events - try again');
+      changeExitButton(true);
+      expandSidebar(false);
+      clearSidebarContent();
+    }
   } finally {
     clearInterval(intervalTimer);
     clearTimeout(messageTimer);
@@ -661,6 +708,8 @@ async function getWikipediaEvents(day, month) {
 
     $('#content-subtitle-container').removeClass('invisible');
 
-    $('#content-subtitle').text(`${historicalEvents.length} results`);
+    $('#content-subtitle').text(
+      `${normalizeHistoricalEvents(historicalEvents).length} results`
+    );
   }
 }
