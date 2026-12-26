@@ -23,7 +23,7 @@
       >
         <div
           id="message-container"
-          class="w-72 max-w-full h-44 rounded-md border grid grid-cols-[40px,1fr] gap-2 bg-black justify-center items-center border-white-300 border-spacing-2 shadow-[0px_0px_4px_0px_rgba(255,255,255,1),_3px_3px_60px_0px_rgba(87,148,254,1)] bg-[image:conic-gradient(from_100deg_at_10%_65%,#a100ff_0%_8%,_#4d9cff_26%,#5c2970_26%_32%,#0000_30%_100%),_linear-gradient(to_left,_#264b8d,_rgb(168_85_247_/_0))] p-2 justify-items-center"
+          class="w-72 max-w-full h-44 rounded-md border grid grid-cols-[40px_1fr] gap-2 bg-black justify-center items-center border-white-300 border-spacing-2 shadow-[0px_0px_4px_0px_rgba(255,255,255,1),_3px_3px_60px_0px_rgba(87,148,254,1)] bg-[image:conic-gradient(from_100deg_at_10%_65%,#a100ff_0%_8%,_#4d9cff_26%,#5c2970_26%_32%,#0000_30%_100%),_linear-gradient(to_left,_#264b8d,_rgb(168_85_247_/_0))] p-2 justify-items-center"
         >
           <div class="w-4/6 flex justify-center">
             <div
@@ -116,7 +116,7 @@
           >
             <select
               id="country-select"
-              class="px-1 rounded-md font-sans border-1 border-purple-500 h-6 text-lg text-ellipsis shadow-sm"
+              class="px-1 rounded-md font-sans border-1 border-purple-500 h-6 text-lg text-ellipsis shadow-sm bg-white-50"
             ></select>
           </span>
           <div
@@ -228,7 +228,7 @@
                   </div>
                 </div>
                 <div
-                  class="flex w-full min-w-0 flex-wrap items-center justify-end gap-1"
+                  class="flex w-full min-w-0 flex-wrap items-center justify-end gap-1 flex-col"
                 >
                   <div
                     id="history-date-container"
@@ -548,7 +548,7 @@
             >
               <div
                 id="search-container-inside"
-                class="flex outline outline-0 outline-blue-400 items-center w-full rounded-md h-7"
+                class="relative z-10 flex outline outline-0 outline-blue-400 items-center w-full rounded-md h-7"
               >
                 <input
                   class="flex-[0] transition-all bg-white duration-150 ease-in group-aria-expanded/search-container:flex-1 md:flex-1 w-0 md:w-full group-aria-expanded/search-container:w-full h-full text-sm font-sans md:px-1 group-aria-expanded/search-container:px-1 rounded-l-md outline-none"
@@ -577,7 +577,7 @@
               <div
                 id="search-popout"
                 aria-disabled="true"
-                class="absolute p-1 inset-0 w-full top-0.5 pointer-events-auto rounded-md aria-disabled:invisible transition min-h-20 border-t-1 border-white-500 bg-white-50"
+                class="absolute left-0 top-1 z-20 p-1 w-full pointer-events-auto rounded-md aria-disabled:invisible transition min-h-20 border-t-1 border-white-500 bg-white-50"
               >
                 <div
                   class="w-full *:font-sans *:text-sm *:select-none *:truncate whitespace-nowrap"

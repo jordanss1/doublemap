@@ -3,7 +3,7 @@
     session_start();
 
     require_once dirname(__DIR__) . '/functions.php';
-    require_once dirname(__DIR__) . '/model/map_db.php';
+        require_once dirname(__DIR__) . '/model/map_db.php';
 
     $parsedUrl = parse_url($_SERVER['REQUEST_URI']);
 
@@ -46,12 +46,13 @@
 
             if (isset($queriesFormatted['proximity'])) {
                 $proximity = rawurldecode($queriesFormatted['proximity']);
-                if (!preg_match('/^-?\d+(?:\.\d+)?,-?\d+(?:\.\d+)?$/', $proximity)) {
+                $isIpProximity = strtolower($proximity) === 'ip';
+                if (!$isIpProximity && !preg_match('/^-?\d+(?:\.\d+)?,-?\d+(?:\.\d+)?$/', $proximity)) {
                     http_response_code(400);
-                    echo json_encode(['error' => 'Invalid proximity', 'details' => 'Proximity must be longitude,latitude']);
+                    echo json_encode(['error' => 'Invalid proximity', 'details' => "Proximity must be 'ip' or longitude,latitude"]);
                     exit;
                 }
-                $params['proximity'] = $proximity;
+                $params['proximity'] = $isIpProximity ? 'ip' : $proximity;
             }
 
             $url = 'https://api.mapbox.com/search/searchbox/v1/forward?' . http_build_query($params);

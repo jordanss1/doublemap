@@ -74,19 +74,38 @@
             return $results;
         }
 
-        $eventsWithoutCoords = array_filter($results, function ($event) {
+        $eventsWithoutCoords = array_values(array_filter($results, function ($event) {
             return (!isset($event['gpt_retries']) || (is_numeric($event['gpt_retries']) && $event['gpt_retries'] < 10)) 
            && $event['latitude'] === null 
            && $event['longitude'] === null;
-        });
+        }));
 
         if (!count($eventsWithoutCoords)) {
-            return ['complete' => true, 'data' => $results];
+            return ['complete' => true, 'data' => array_values($results)];
         } 
 
-        requestCoordsWithEvents($eventsWithoutCoords);
+        $completedEvents = requestCoordsWithEvents($eventsWithoutCoords);
 
         $results = selectEventsFromDB($day, $month);
+
+        $resolvedByKey = [];
+        foreach ((array)$completedEvents as $completedEvent) {
+            $key = ($completedEvent['title'] ?? '') . '|' . ($completedEvent['event_date'] ?? '');
+            $resolvedByKey[$key] = $completedEvent;
+        }
+
+        foreach ($results as &$resultEvent) {
+            $key = ($resultEvent['title'] ?? '') . '|' . ($resultEvent['event_date'] ?? '');
+
+            if (
+                isset($resolvedByKey[$key]) &&
+                ($resultEvent['latitude'] === null || $resultEvent['longitude'] === null)
+            ) {
+                $resultEvent['latitude'] = $resolvedByKey[$key]['latitude'];
+                $resultEvent['longitude'] = $resolvedByKey[$key]['longitude'];
+            }
+        }
+        unset($resultEvent);
 
         $complete = true;
 
@@ -99,7 +118,7 @@
             }
         };
 
-        return ['complete' => $complete, 'data' => $results];
+        return ['complete' => $complete, 'data' => array_values($results)];
     }
 
         
@@ -143,7 +162,14 @@
                 error_log('Wikipedia events batch insert prepare error: ' . json_encode($error));
                 throw new RuntimeException('Wikipedia events batch insert prepare failed');
             }
-            $stmt->execute($values);
+
+            $result = $stmt->execute($values);
+
+            if ($result === false) {
+                $error = $stmt->errorInfo();
+                error_log('Wikipedia events batch insert returned false: ' . json_encode($error));
+                throw new RuntimeException('Wikipedia events batch insert failed');
+            }
         } catch (Throwable $e) {
             error_log('Wikipedia events batch insert error: ' . $e->getMessage());
 
@@ -160,7 +186,8 @@
                         error_log('Wikipedia event single insert prepare error for event ' . $eventIndex . ': ' . json_encode($error));
                         continue;
                     }
-                    $singleStmt->execute([
+
+                    $singleResult = $singleStmt->execute([
                         ':title' => $event['title'],
                         ':event_date' => $event['event_date'],
                         ':event_day' => $event['event_day'],
@@ -172,6 +199,11 @@
                         ':thumbnail_width' => $event['thumbnail_width'],
                         ':thumbnail_height' => $event['thumbnail_height'],
                     ]);
+
+                    if ($singleResult === false) {
+                        $error = $singleStmt->errorInfo();
+                        error_log('Wikipedia event single insert returned false for event ' . $eventIndex . ': ' . json_encode($error));
+                    }
                 } catch (Throwable $singleError) {
                     error_log('Wikipedia event single insert error for event ' . $eventIndex . ': ' . $singleError->getMessage());
                 }

@@ -273,8 +273,8 @@
   .top-0 {
     top: 0px;
   }
-  .top-0\.5 {
-    top: calc(var(--spacing) * 0.5);
+  .top-1 {
+    top: var(--spacing);
   }
   .top-2 {
     top: calc(var(--spacing) * 2);
@@ -827,8 +827,8 @@
   .grid-cols-3 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .grid-cols-\[40px\,1fr\] {
-    grid-template-columns: 40px,1fr;
+  .grid-cols-\[40px_1fr\] {
+    grid-template-columns: 40px 1fr;
   }
   .grid-cols-\[150px_1fr_auto\] {
     grid-template-columns: 150px 1fr auto;

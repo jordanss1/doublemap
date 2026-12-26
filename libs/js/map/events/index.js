@@ -38,7 +38,7 @@ mapPromise.then((map) => {
       }
     }
 
-    if (window.innerWidth <= 768) {
+    if (window.innerWidth < 1024) {
       $('#search-container').attr('aria-expanded', 'false');
     } else {
       $('#search-container').attr('aria-expanded', 'true');
@@ -58,7 +58,7 @@ mapPromise.then((map) => {
         .removeClass('outline-3')
         .addClass('outline-0');
 
-      if (window.innerWidth <= 768) {
+      if (window.innerWidth < 1024) {
         $('#search-container').attr('aria-expanded', 'false');
       }
     }
